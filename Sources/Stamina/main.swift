@@ -67,6 +67,15 @@ if arguments.contains("--selftest") {
     RunLoop.main.run()
 }
 
+if let index = arguments.firstIndex(of: "--render-app-icon") {
+    let path = index + 1 < arguments.count ? arguments[index + 1] : "./AppIcon-1024.png"
+    Task { @MainActor in
+        PreviewRenderer.renderAppIcon(to: URL(fileURLWithPath: path))
+        exit(0)
+    }
+    RunLoop.main.run()
+}
+
 if let index = arguments.firstIndex(of: "--render-preview") {
     let directory = index + 1 < arguments.count ? arguments[index + 1] : "./preview"
     Task { @MainActor in

@@ -47,7 +47,7 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
     private func configurePopover() {
         popover.behavior = .transient
         popover.animates = true
-        popover.contentSize = NSSize(width: 336, height: 440)
+        popover.contentSize = NSSize(width: StaminaLayout.popoverWidth, height: StaminaLayout.popoverHeight)
         popover.contentViewController = NSHostingController(
             rootView: PopoverRootView(
                 shell: shell,
@@ -69,7 +69,7 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
         shell.$selectedModule
             .receive(on: RunLoop.main)
             .sink { [weak self] module in
-                self?.popover.contentSize = NSSize(width: 336, height: 440)
+                self?.popover.contentSize = NSSize(width: StaminaLayout.popoverWidth, height: StaminaLayout.popoverHeight)
                 self?.shell.refreshAll()
                 _ = module
             }
@@ -79,10 +79,7 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
     private func updateStatusItem(isActive: Bool, remainingSeconds: Int?, showCountdown: Bool) {
         guard let button = statusItem.button else { return }
 
-        let symbolName = isActive ? "cup.and.saucer.fill" : "cup.and.saucer"
-        let image = NSImage(systemSymbolName: symbolName, accessibilityDescription: "Stamina")
-            ?? NSImage(systemSymbolName: "cup.and.saucer", accessibilityDescription: "Stamina")
-        image?.isTemplate = true
+        let image = StaminaBrand.menuBarImage()
         button.image = image
 
         if isActive && showCountdown {

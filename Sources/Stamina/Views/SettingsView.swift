@@ -1,6 +1,17 @@
 import SwiftUI
 import AppKit
 
+private struct StaminaSettingsScrollKey: EnvironmentKey {
+    static let defaultValue = true
+}
+
+extension EnvironmentValues {
+    var staminaSettingsScrollEnabled: Bool {
+        get { self[StaminaSettingsScrollKey.self] }
+        set { self[StaminaSettingsScrollKey.self] = newValue }
+    }
+}
+
 enum SettingsSection: String, CaseIterable, Identifiable {
     case general
     case awake
@@ -23,7 +34,7 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     var symbolName: String {
         switch self {
         case .general: return "gearshape"
-        case .awake: return "cup.and.saucer"
+        case .awake: return "sun.max"
         case .charging: return "battery.75"
         case .fans: return "fan"
         case .about: return "info.circle"
@@ -31,70 +42,102 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     }
 }
 
-/// Settings window shell: sidebar + module pages. Replaces the old TabView.
+/// Settings shell: fixed sidebar + fixed divider + one shared page layout.
+/// Every page has the same outer insets and header position, so switching tabs
+/// never reflows the sidebar, header or card edges.
 struct SettingsView: View {
     @ObservedObject var shell: AppShell
+    var height: CGFloat = StaminaLayout.settingsHeight
 
     var body: some View {
         HStack(spacing: 0) {
             sidebar
-            Divider()
-            ScrollView {
-                currentPage
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(width: StaminaLayout.sidebarWidth)
+            Rectangle()
+                .fill(Color.staminaBorder)
+                .frame(width: 1)
+            currentPage
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(width: 720, height: 560)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .frame(width: StaminaLayout.settingsWidth, height: height)
+        .background(Color.staminaCanvas)
     }
 
     private var sidebar: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                StaminaLogo(size: 26)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 10) {
+                StaminaLogo(size: 28)
                 Text("Stamina")
-                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .font(.system(size: 18, weight: .bold, design: .rounded))
+                    .foregroundStyle(Color.staminaTextPrimary)
             }
-            .padding(.bottom, 10)
+            .padding(.bottom, 20)
 
-            ForEach(SettingsSection.allCases) { section in
-                Button {
-                    shell.selectedSettingsSection = section
-                    shell.refreshAll()
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: section.symbolName)
-                            .font(.system(size: 12, weight: .medium))
-                            .frame(width: 18)
-                        Text(section.title)
-                            .font(.system(size: 13, weight: .medium))
-                        Spacer()
+            VStack(spacing: 4) {
+                ForEach(SettingsSection.allCases) { section in
+                    let selected = shell.selectedSettingsSection == section
+                    Button {
+                        shell.selectedSettingsSection = section
+                        shell.refreshAll()
+                    } label: {
+                        HStack(spacing: 9) {
+                            Image(systemName: section.symbolName)
+                                .font(.system(size: 12.5, weight: .semibold))
+                                .frame(width: 18)
+                                .foregroundStyle(selected ? Color.staminaAccent : Color.staminaTextMuted)
+                            Text(section.title)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(selected ? Color.white : Color.staminaTextSecondary)
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 9)
+                        .background(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .fill(selected ? Color.staminaInk : Color.clear)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .strokeBorder(selected ? Color.staminaAccent.opacity(0.22) : Color.clear, lineWidth: 1)
+                        )
                     }
-                    .foregroundStyle(shell.selectedSettingsSection == section ? Color.white : Color.primary.opacity(0.8))
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 6)
-                    .background(
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .fill(shell.selectedSettingsSection == section ? Color.staminaAccentStrong : Color.clear)
-                    )
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
             }
 
-            Spacer(minLength: 12)
-            Text("Version \(StaminaVersion.current)")
-                .font(.system(size: 10.5))
-                .foregroundStyle(.secondary)
-            Text(shell.helperNeedsUpdate ? "Helper needs update" : (shell.helperVersion.map { "Helper v\($0)" } ?? "Helper not installed"))
-                .font(.system(size: 10.5))
-                .foregroundStyle(shell.helperNeedsUpdate ? Color.orange : Color.secondary)
+            Spacer(minLength: 14)
+
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(sidebarDotColor)
+                        .frame(width: 6, height: 6)
+                    Text(sidebarHelperText)
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(shell.helperNeedsUpdate ? Color.staminaWarning : Color.staminaTextSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+                Text("Version \(StaminaVersion.current)")
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(Color.staminaTextMuted)
+            }
         }
-        .padding(14)
-        .frame(width: 170)
-        .background(Color(nsColor: .windowBackgroundColor).opacity(0.6))
+        .padding(.horizontal, 16)
+        .padding(.top, 20)
+        .padding(.bottom, 18)
+        .frame(maxHeight: .infinity, alignment: .topLeading)
+        .background(Color.staminaRecessed.opacity(0.55))
+    }
+
+    private var sidebarDotColor: Color {
+        if shell.helperNeedsUpdate || shell.helperVersion == nil { return .staminaWarning }
+        return .staminaAccentStrong
+    }
+
+    private var sidebarHelperText: String {
+        if shell.helperNeedsUpdate || shell.helperVersion == nil { return "Helper needs an update" }
+        return "Helper v\(shell.helperVersion ?? 0) · running"
     }
 
     @ViewBuilder
@@ -109,35 +152,120 @@ struct SettingsView: View {
     }
 }
 
-// MARK: - Helper status row
+// MARK: - Page shell
 
-private struct HelperStatusRow: View {
-    @ObservedObject var shell: AppShell
+struct SettingsPageLayout<Content: View>: View {
+    let kicker: String
+    let title: String
+    let subtitle: String
+    let content: Content
+    @Environment(\.staminaSettingsScrollEnabled) private var scrollEnabled
+
+    init(kicker: String, title: String, subtitle: String, @ViewBuilder content: () -> Content) {
+        self.kicker = kicker
+        self.title = title
+        self.subtitle = subtitle
+        self.content = content()
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                Image(systemName: shell.helperNeedsUpdate ? "exclamationmark.triangle.fill" : (shell.helperVersion != nil ? "checkmark.seal.fill" : "gear"))
-                    .foregroundStyle(shell.helperNeedsUpdate ? Color.orange : (shell.helperVersion != nil ? Color.green : Color.secondary))
-                Text(shell.helperNeedsUpdate ? "Helper is missing or needs an update" : (shell.helperVersion.map { "Helper v\($0) is running" } ?? "Helper is not running"))
-                    .font(.system(size: 12.5, weight: .medium))
-                Spacer()
-                Button(shell.helperNeedsUpdate || shell.helperVersion == nil ? "Install helper…" : "Reinstall helper…") {
-                    shell.installHelper()
+        VStack(alignment: .leading, spacing: 0) {
+            pageHeader
+                .padding(.bottom, 16)
+            if scrollEnabled {
+                ScrollView(.vertical, showsIndicators: false) {
+                    contentStack
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .font(.system(size: 11.5))
-            }
-            Text("One shared root helper handles keep-awake lid control (pmset), the charge limit (CH0B), and fan control (SMC). It uses one administrator approval; it never locks the screen or turns the display off.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            if let message = shell.helperInstallMessage {
-                Text(message)
-                    .font(.caption)
-                    .foregroundStyle(Color.orange)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            } else {
+                contentStack
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
         }
+        .padding(.horizontal, StaminaLayout.pageHorizontalInset)
+        .padding(.top, StaminaLayout.pageTopInset)
+        .padding(.bottom, StaminaLayout.pageBottomInset)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private var contentStack: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            content
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var pageHeader: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(kicker.uppercased())
+                .font(StaminaFonts.kicker)
+                .tracking(1.0)
+                .foregroundStyle(Color.staminaTextMuted)
+            Text(title)
+                .font(StaminaFonts.pageTitle)
+                .foregroundStyle(Color.staminaTextPrimary)
+                .lineLimit(1)
+            Text(subtitle)
+                .font(.system(size: 12))
+                .foregroundStyle(Color.staminaTextSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+struct SettingsGroup<Content: View>: View {
+    let title: String
+    let content: Content
+
+    init(_ title: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            StaminaSectionLabel(title: title)
+            content
+        }
+    }
+}
+
+// MARK: - Helper card
+
+struct HelperCard: View {
+    @ObservedObject var shell: AppShell
+
+    private var needsUpdate: Bool { shell.helperNeedsUpdate || shell.helperVersion == nil }
+    private var title: String {
+        if needsUpdate { return "Helper needs an update" }
+        return "Helper v\(shell.helperVersion ?? 0) is running"
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Image(systemName: needsUpdate ? "exclamationmark.triangle.fill" : "checkmark.seal.fill")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(needsUpdate ? Color.staminaWarning : Color.staminaAccentStrong)
+                    .frame(width: 22)
+                Text(title)
+                    .font(StaminaFonts.rowTitle)
+                    .foregroundStyle(Color.staminaTextPrimary)
+                Spacer(minLength: 6)
+                Button(needsUpdate ? "Install helper…" : "Reinstall helper…") {
+                    shell.installHelper()
+                }
+                .buttonStyle(StaminaSecondaryButtonStyle())
+            }
+            if let message = shell.helperInstallMessage, !message.isEmpty {
+                StaminaNotice(text: message, tint: .staminaError)
+            }
+            StaminaBulletRow(text: "One shared root helper handles keep-awake lid control (pmset), the charge limit (SMC) and fan control (SMC).")
+            StaminaBulletRow(text: "It uses one administrator approval. It never locks the screen, turns the display on or off, or changes display sleep.")
+        }
+        .staminaCard(padding: 13)
     }
 }
 
@@ -147,39 +275,33 @@ struct GeneralSettingsPage: View {
     @ObservedObject var shell: AppShell
 
     var body: some View {
-        Form {
-            Section("Startup") {
-                Toggle(
-                    "Launch Stamina at login",
+        SettingsPageLayout(kicker: "General", title: "Stamina", subtitle: "App-wide behavior and the shared helper.") {
+            SettingsGroup("Startup") {
+                StaminaToggleRow(
+                    icon: "power",
+                    title: "Launch Stamina at login",
+                    detail: "Start quietly at login; menu bar only, no Dock icon.",
+                    label: "Launch Stamina at login",
                     isOn: Binding(get: { shell.awake.launchAtLogin }, set: { shell.awake.setLaunchAtLogin($0) })
                 )
-                if let message = shell.awake.loginItemMessage {
-                    Text(message).font(.caption).foregroundStyle(Color.orange)
-                    if message.contains("Approve") || message.contains("Login Items") {
-                        Button("Open Login Items…") { shell.awake.openLoginItemsSettings() }
-                            .buttonStyle(.link).font(.caption)
+                if let message = shell.awake.loginItemMessage, !message.isEmpty {
+                    StaminaNotice(text: message, tint: .staminaWarning, actionTitle: (message.contains("Approve") || message.contains("Login Items")) ? "Open Login Items…" : nil) {
+                        shell.awake.openLoginItemsSettings()
                     }
                 }
             }
 
-            Section("Helper") {
-                HelperStatusRow(shell: shell)
+            SettingsGroup("Helper") {
+                HelperCard(shell: shell)
             }
 
-            Section("About") {
-                HStack {
-                    Text("Version")
-                    Spacer()
-                    Text(StaminaVersion.current).foregroundStyle(.secondary)
-                }
-                HStack {
-                    Text("Modules")
-                    Spacer()
-                    Text("Awake · Charging · Fans").foregroundStyle(.secondary)
-                }
+            SettingsGroup("At a glance") {
+                StaminaInfoRow(icon: "tag.fill", title: "Version", value: StaminaVersion.current)
+                StaminaInfoRow(icon: "square.stack.3d.up.fill", title: "Modules", value: "Awake · Charging · Fans")
+                StaminaInfoRow(icon: "internaldrive.fill", title: "Footprint", value: "1.9 MB zip · 3.1 MB app · 216 KB helper")
+                StaminaInfoRow(icon: "wifi.slash", title: "Network", value: "None · no telemetry")
             }
         }
-        .formStyle(.grouped)
     }
 }
 
@@ -200,60 +322,98 @@ struct AwakeSettingsPage: View {
     }
 
     var body: some View {
-        Form {
-            Section("Startup & menu bar") {
-                Toggle("Start a session when Stamina launches", isOn: Binding(get: { model.autoStartOnLaunch }, set: { model.setAutoStartOnLaunch($0) }))
-                Text("Runs every time the app launches, including at login. The default duration is used.")
-                    .font(.caption).foregroundStyle(.secondary)
-                Toggle("Show remaining time in the menu bar", isOn: Binding(get: { model.showCountdownInMenuBar }, set: { model.setShowCountdownInMenuBar($0) }))
-                Picker("Default duration", selection: Binding(get: { model.defaultDurationID }, set: { model.setDefaultDurationID($0) })) {
-                    ForEach(DurationOption.presets) { option in
-                        Text(option.displayName).tag(option.id)
-                    }
+        SettingsPageLayout(kicker: "Module", title: "Awake", subtitle: "Keep running while the screen can rest.") {
+            SettingsGroup("Startup & menu bar") {
+                StaminaToggleRow(
+                    icon: "play.circle.fill",
+                    title: "Start a session when Stamina launches",
+                    detail: "Every launch, including login. Uses the default duration.",
+                    label: "Start a session when Stamina launches",
+                    isOn: Binding(get: { model.autoStartOnLaunch }, set: { model.setAutoStartOnLaunch($0) })
+                )
+                StaminaToggleRow(
+                    icon: "timer",
+                    title: "Show remaining time in the menu bar",
+                    detail: "Countdown next to the Stamina mark.",
+                    label: "Show remaining time in the menu bar",
+                    isOn: Binding(get: { model.showCountdownInMenuBar }, set: { model.setShowCountdownInMenuBar($0) })
+                )
+                VStack(alignment: .leading, spacing: 8) {
+                    StaminaSectionLabel(title: "Default duration")
+                    DurationChipRow(selectedID: model.defaultDurationID) { model.setDefaultDurationID($0) }
                 }
+                .staminaCard(padding: 11, radius: 14)
             }
 
-            Section("Display & lid") {
-                Toggle("Let the display sleep during a session", isOn: Binding(get: { model.allowDisplaySleep }, set: { model.setAllowDisplaySleep($0) }))
-                Text("Stamina blocks only idle system sleep; the screen keeps its normal display-sleep and lock-screen schedule. Turn this off to keep the display awake like classic Caffeine.")
-                    .font(.caption).foregroundStyle(.secondary)
-
-                Toggle("Keep awake with the lid closed", isOn: Binding(get: { model.keepAwakeWithLidClosed }, set: { model.setKeepAwakeWithLidClosed($0) }))
-                Text("Closing the lid: the screen may sleep and lock, but the Mac stays awake. Stamina never forces the display off, turns it on, or locks the screen.")
-                    .font(.caption).foregroundStyle(.secondary)
-
+            SettingsGroup("Display & lid") {
+                StaminaToggleRow(
+                    icon: "moon.fill",
+                    title: "Let the display sleep during a session",
+                    detail: "Screen may dim, lock and sleep; macOS decides.",
+                    label: "Let the display sleep during a session",
+                    isOn: Binding(get: { model.allowDisplaySleep }, set: { model.setAllowDisplaySleep($0) })
+                )
+                StaminaToggleRow(
+                    icon: "laptopcomputer",
+                    title: "Keep awake with the lid closed",
+                    detail: "Lid closed: screen may lock and sleep; Mac stays awake.",
+                    label: "Keep awake with the lid closed",
+                    isOn: Binding(get: { model.keepAwakeWithLidClosed }, set: { model.setKeepAwakeWithLidClosed($0) })
+                )
                 if model.lidHelperAvailable == false {
-                    Text(model.lidHelperMessage ?? "Lid helper is not running.")
-                        .font(.caption).foregroundStyle(Color.orange)
+                    StaminaNotice(text: model.lidHelperMessage ?? "Lid helper is not running.")
                 }
+                StaminaBulletRow(text: "Stamina blocks idle system sleep only. Display sleep, screen saver and lock screen follow macOS. Turn display sleep off for classic Caffeine behavior.")
+                StaminaBulletRow(text: "Stamina never forces the display off or on, and never locks the screen.")
             }
 
-            Section("Battery") {
-                Toggle("Stop keeping awake when the battery is low", isOn: Binding(get: { model.stopAtLowBattery }, set: { model.setStopAtLowBattery($0) }))
+            SettingsGroup("Battery") {
+                StaminaToggleRow(
+                    icon: "battery.25",
+                    title: "Stop keeping awake when the battery is low",
+                    detail: "Only on battery, and not while charging.",
+                    label: "Stop keeping awake when the battery is low",
+                    isOn: Binding(get: { model.stopAtLowBattery }, set: { model.setStopAtLowBattery($0) })
+                )
                 if model.stopAtLowBattery {
-                    HStack {
-                        Text("Stop at")
-                        Spacer()
-                        Text("\(model.lowBatteryThreshold)%").monospacedDigit().foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 8) {
+                            Text("Stop below")
+                                .font(StaminaFonts.rowTitle)
+                                .foregroundStyle(Color.staminaTextPrimary)
+                            Spacer(minLength: 6)
+                            Text("\(model.lowBatteryThreshold)%")
+                                .font(StaminaFonts.number)
+                                .monospacedDigit()
+                                .foregroundStyle(Color.staminaAccentStrong)
+                        }
+                        StaminaSlider(
+                            value: Binding(get: { Double(model.lowBatteryThreshold) }, set: { model.setLowBatteryThreshold(Int($0)) }),
+                            range: 5...80,
+                            step: 5
+                        )
+                        if let summary = batterySummary {
+                            Text(summary)
+                                .font(StaminaFonts.caption)
+                                .foregroundStyle(Color.staminaTextSecondary)
+                        }
+                        Text("The low-battery guard only applies on battery power and while not charging.")
+                            .font(StaminaFonts.caption)
+                            .foregroundStyle(Color.staminaTextMuted)
                     }
-                    Slider(value: Binding(get: { Double(model.lowBatteryThreshold) }, set: { model.setLowBatteryThreshold(Int($0)) }), in: 5...80, step: 5)
-                    if let summary = batterySummary {
-                        Text(summary).font(.caption).foregroundStyle(.secondary)
-                    }
-                    Text("Only applies on battery power and while not charging.").font(.caption).foregroundStyle(.secondary)
+                    .staminaCard(padding: 12, radius: 14)
                 }
             }
 
-            Section("Good to know") {
-                Text("• Quit or crash → assertions and the lid helper lease are released automatically.")
-                    .font(.caption).foregroundStyle(.secondary)
-                Text("• Closing the lid with the lid helper running keeps the Mac awake; screen sleep and lock-screen timing still follow macOS.")
-                    .font(.caption).foregroundStyle(.secondary)
-                Text("• No telemetry, no account.")
-                    .font(.caption).foregroundStyle(.secondary)
+            SettingsGroup("Good to know") {
+                VStack(alignment: .leading, spacing: 8) {
+                    StaminaBulletRow(text: "Quit or crash → IOPM assertions and the lid helper lease are released automatically.")
+                    StaminaBulletRow(text: "With the lid helper running, closing the lid may lock and sleep the display, but keeps the Mac awake.")
+                    StaminaBulletRow(text: "A session can be stopped with Stop, from the right-click menu, or with stamina://stop.")
+                }
+                .staminaCard(padding: 12, radius: 14)
             }
         }
-        .formStyle(.grouped)
     }
 }
 
@@ -269,54 +429,42 @@ struct ChargeSettingsPage: View {
     }
 
     var body: some View {
-        Form {
-            Section("Charge limit") {
-                Toggle("Limit charging", isOn: Binding(get: { model.enabled }, set: { model.setEnabled($0) }))
-                Text("Keep the battery in a healthy band while plugged in. Core only: no discharge, calibration, health report or sailing.")
-                    .font(.caption).foregroundStyle(.secondary)
+        SettingsPageLayout(kicker: "Module", title: "Charging", subtitle: "Hold the battery in a healthy band while on AC.") {
+            SettingsGroup("Limit") {
+                StaminaToggleRow(
+                    icon: "bolt.fill",
+                    title: "Limit charging",
+                    detail: "Core only: no discharge, calibration, health report or sailing.",
+                    label: "Limit charging",
+                    isOn: Binding(get: { model.enabled }, set: { model.setEnabled($0) })
+                )
             }
 
-            Section("Battery band") {
-                Picker("Stop charging at", selection: Binding(get: { model.stopPercent }, set: { model.setStopPercent($0) })) {
-                    ForEach(Array(stride(from: 50, through: 95, by: 5)), id: \.self) { value in
-                        Text("\(value)%").tag(value)
+            SettingsGroup("Current status") {
+                ChargeStatusHero(model: model)
+                if let message = model.helperMessage, !message.isEmpty {
+                    if !model.helperReady {
+                        StaminaNotice(text: message, actionTitle: "Install helper…", action: { shell.installHelper() })
+                    } else {
+                        StaminaNotice(text: message, tint: .staminaError)
                     }
                 }
-                Picker("Resume charging below", selection: Binding(get: { model.resumePercent }, set: { model.setResumePercent($0) })) {
-                    ForEach(Array(stride(from: 40, through: max(40, model.stopPercent - 5), by: 5)), id: \.self) { value in
-                        Text("\(value)%").tag(value)
-                    }
-                }
-                Text("Only applies on AC power. Quitting Stamina or losing the helper restores normal charging.")
-                    .font(.caption).foregroundStyle(.secondary)
             }
 
-            Section("Status") {
-                HStack(spacing: 8) {
-                    Image(systemName: "bolt.battery").foregroundStyle(Color.staminaCaramel)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(model.statusTitle).font(.system(size: 13, weight: .medium))
-                        Text(model.statusDetail).font(.caption).foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    if let percent = model.batteryPercent {
-                        Text("\(percent)%").monospacedDigit().foregroundStyle(.secondary)
-                    }
-                }
-                if let message = model.helperMessage {
-                    Text(message).font(.caption).foregroundStyle(Color.orange)
-                }
+            SettingsGroup("Charge window") {
+                ChargeWindowCard(model: model)
                 if model.alDenteRunning {
-                    Text("AlDente is running — turn off its charge limit or quit it. Only one app should write CH0B.")
-                        .font(.caption).foregroundStyle(Color.orange)
+                    StaminaNotice(text: "AlDente is running — turn off its charge limit or quit it. Only one app should control charging.")
                 }
+                StaminaBulletRow(text: "Only applies on AC power. On battery the limit is inactive and charging is allowed.")
+                StaminaBulletRow(text: "Quitting Stamina, a crash, or a helper restart restores normal charging.")
+                StaminaBulletRow(text: "Firmware-managed mode can run from the battery above the upper limit (Apple behavior).")
             }
 
-            Section("Helper") {
-                HelperStatusRow(shell: shell)
+            SettingsGroup("Helper") {
+                HelperCard(shell: shell)
             }
         }
-        .formStyle(.grouped)
     }
 }
 
@@ -325,7 +473,6 @@ struct ChargeSettingsPage: View {
 struct FanSettingsPage: View {
     @ObservedObject var shell: AppShell
     @ObservedObject var model: FanModule
-    @State private var target: Double = 3000
 
     init(shell: AppShell) {
         self.shell = shell
@@ -333,72 +480,39 @@ struct FanSettingsPage: View {
     }
 
     var body: some View {
-        Form {
-            Section("Fans") {
-                if model.fans.isEmpty {
-                    Text(model.helperReady ? "Reading fans…" : "Fan data unavailable")
-                        .font(.caption).foregroundStyle(.secondary)
-                } else {
-                    ForEach(model.fans) { fan in
-                        HStack {
-                            Text("Fan \(fan.index + 1)")
-                            Spacer()
-                            Text("\(Int(fan.current)) rpm · \((model.mode == .manual || fan.forced) ? "Manual" : "Auto")")
-                                .monospacedDigit()
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    Text("Range: \(model.rangeText)").font(.caption).foregroundStyle(.secondary)
-                }
-                if let error = model.errorMessage {
-                    Text(error).font(.caption).foregroundStyle(Color.orange)
-                }
-            }
-
-            Section("Control") {
-                HStack(spacing: 8) {
-                    Button("Auto (system control)") { model.applyAuto() }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                        .disabled(!model.helperReady || model.busy)
-                    Spacer()
-                    Text(model.mode == .manual ? "Manual" : "Auto")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(model.mode == .manual ? Color.staminaAccentStrong : .secondary)
-                }
-
-                HStack {
-                    Text("Manual target RPM")
-                    Spacer()
-                    Text("\(model.targetRPM) rpm").monospacedDigit().foregroundStyle(Color.staminaAccentStrong)
-                }
-                StaminaSlider(
-                    value: Binding(
-                        get: { Double(model.targetRPM) },
-                        set: { model.setTargetRPM(Int($0.rounded())) }
-                    ),
-                    range: (model.fans.isEmpty ? 1200.0 : model.minAllRPM)...max(model.fans.isEmpty ? 6000.0 : model.minAllRPM + 100, model.fans.isEmpty ? 6000.0 : model.maxAllRPM),
-                    step: 50
+        SettingsPageLayout(kicker: "Module", title: "Fans", subtitle: "Manual RPM, or let the system decide.") {
+            SettingsGroup("Live telemetry") {
+                FanTelemetryTiles(
+                    fans: model.fans,
+                    manual: model.mode == .manual,
+                    emptyText: model.helperReady ? "Reading fans…" : "Fan data unavailable"
                 )
-                .disabled(!model.helperReady || model.fans.isEmpty || model.busy)
-
-                HStack {
-                    Spacer()
-                    Button(model.busy ? "Setting…" : "Set RPM") { model.applyManualTarget() }
-                        .buttonStyle(.borderedProminent)
-                        .tint(Color.staminaAccentStrong)
-                        .controlSize(.small)
-                        .disabled(!model.helperReady || model.fans.isEmpty || model.busy)
+                if let error = model.errorMessage, !error.isEmpty {
+                    StaminaNotice(text: error, tint: .staminaError)
                 }
-                Text("Core only: live RPM + Auto/manual target RPM. No temperature charts, presets or curves. Quitting Stamina returns the fans to system Auto.")
-                    .font(.caption).foregroundStyle(.secondary)
             }
 
-            Section("Helper") {
-                HelperStatusRow(shell: shell)
+            SettingsGroup("Mode") {
+                FanModeRow(model: model)
+                StaminaBulletRow(text: "Auto hands control back to macOS. Manual applies one target RPM to all fans, clamped per fan to its own min/max.")
+            }
+
+            SettingsGroup("Manual target") {
+                FanTargetCard(model: model)
+            }
+
+            SettingsGroup("Good to know") {
+                VStack(alignment: .leading, spacing: 8) {
+                    StaminaBulletRow(text: "Core only: live RPM + Auto/manual target RPM. No temperature charts, presets, curves or restore-on-launch.")
+                    StaminaBulletRow(text: "Quit, crash, or helper restart returns the fans to system Auto.")
+                }
+                .staminaCard(padding: 12, radius: 14)
+            }
+
+            SettingsGroup("Helper") {
+                HelperCard(shell: shell)
             }
         }
-        .formStyle(.grouped)
     }
 }
 
@@ -406,30 +520,47 @@ struct FanSettingsPage: View {
 
 struct AboutSettingsPage: View {
     var body: some View {
-        VStack(spacing: 12) {
-            Spacer(minLength: 20)
-            StaminaLogo(size: 88)
-            Text("Stamina")
-                .font(.system(size: 28, weight: .bold, design: .rounded))
-            Text("Version \(StaminaVersion.current)")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Text("Keep your Mac going the long haul.")
-                .font(.callout)
-                .multilineTextAlignment(.center)
-            HStack(spacing: 8) {
-                Link("GitHub", destination: URL(string: "https://github.com/greatyingzi/stamina")!)
-                Text("·").foregroundStyle(.secondary)
-                Text("MIT License").foregroundStyle(.secondary)
+        SettingsPageLayout(kicker: "About", title: "Stamina", subtitle: "Three quiet modules. One small app.") {
+            VStack(spacing: 10) {
+                StaminaLogo(size: 96)
+                Text("Stamina")
+                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                    .foregroundStyle(Color.staminaTextPrimary)
+                Text("Version \(StaminaVersion.current)")
+                    .font(StaminaFonts.caption)
+                    .foregroundStyle(Color.staminaTextSecondary)
+                Text("Keep your Mac going the long haul.")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Color.staminaTextSecondary)
+                    .multilineTextAlignment(.center)
+                HStack(spacing: 8) {
+                    Button("GitHub") {
+                        if let url = URL(string: "https://github.com/greatyingzi/stamina") { NSWorkspace.shared.open(url) }
+                    }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundStyle(Color.staminaAccentStrong)
+                    Text("·").foregroundStyle(Color.staminaTextMuted)
+                    Text("MIT License").foregroundStyle(Color.staminaTextSecondary)
+                }
+                .font(.system(size: 11.5))
+                Text("Open source · No telemetry · No accounts")
+                    .font(StaminaFonts.caption)
+                    .foregroundStyle(Color.staminaTextMuted)
+                HStack(spacing: 8) {
+                    Text("1.9 MB zip").font(StaminaFonts.caption)
+                    Text("·").foregroundStyle(Color.staminaTextMuted)
+                    Text("3.1 MB app").font(StaminaFonts.caption)
+                    Text("·").foregroundStyle(Color.staminaTextMuted)
+                    Text("216 KB helper").font(StaminaFonts.caption)
+                }
+                .foregroundStyle(Color.staminaTextSecondary)
+                Button("Quit Stamina") { NSApp.terminate(nil) }
+                    .buttonStyle(StaminaSecondaryButtonStyle())
+                    .padding(.top, 2)
             }
-            Text("Open source · No telemetry · No accounts")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Spacer(minLength: 20)
-            Button("Quit Stamina") { NSApp.terminate(nil) }
-                .buttonStyle(.bordered)
+            .frame(maxWidth: .infinity)
+            .staminaCard(padding: 22, radius: 18)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(24)
     }
 }

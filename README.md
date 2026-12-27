@@ -15,9 +15,9 @@ Stamina is a small open-source macOS menu bar app. Formerly Decaf, it is now a u
 
 Everything else is deliberately left out: each module does only its core job. No telemetry, no accounts, no network access, MIT licensed.
 
-![Stamina Awake panel](docs/app-preview-v2/popover-awake-timed.png)
+![Stamina Awake panel](docs/app-preview-v3/popover-awake-timed.png)
 
-More SwiftUI renders: [Awake idle](docs/app-preview-v2/popover-awake-idle.png) · [Charging](docs/app-preview-v2/popover-charging.png) · [Fans](docs/app-preview-v2/popover-fans.png).
+More SwiftUI renders: [Awake idle](docs/app-preview-v3/popover-awake-idle.png) · [Charging](docs/app-preview-v3/popover-charging.png) · [Fans](docs/app-preview-v3/popover-fans.png).
 
 ## What it does
 
@@ -55,7 +55,7 @@ More SwiftUI renders: [Awake idle](docs/app-preview-v2/popover-awake-idle.png) �
 - CLI: /Applications/Stamina.app/Contents/MacOS/Stamina --command charge:on (same commands become URLs).
 - Diagnostics: --diagnose, --selftest, --version, --render-preview <dir>.
 
-## Defaults (v0.2.0)
+## Defaults (v0.2.1)
 
 | Setting | Default |
 |---|---|
@@ -73,7 +73,7 @@ More SwiftUI renders: [Awake idle](docs/app-preview-v2/popover-awake-idle.png) �
 
 ## Size & footprint
 
-- Release zip: ~1.4 MB. Installed app: ~2.6 MB (main binary 1.4 MB, shared helper 216 KB).
+- Release zip: ~1.9 MB. Installed app: ~3.1 MB (main binary 1.5 MB, shared helper 216 KB).
 - No third-party runtime dependencies, no network access, no telemetry.
 - Idle CPU 0.0%; RSS typically ~31-46 MB for the SwiftUI app and ~9-12 MB cold for the helper.
 
@@ -81,7 +81,7 @@ More SwiftUI renders: [Awake idle](docs/app-preview-v2/popover-awake-idle.png) �
 
 - macOS 13 Ventura or newer (built/tested on macOS 26.7.5, Apple silicon).
 - One administrator approval for the shared helper.
-- Ad-hoc signed; no Developer ID/notarisation in v0.2.0.
+- Ad-hoc signed; no Developer ID/notarisation in v0.2.1.
 
 ## Install
 
@@ -94,7 +94,7 @@ brew install --cask stamina
 
 ### Release zip
 
-1. Download Stamina-0.2.0.zip from the [latest release](https://github.com/greatyingzi/stamina/releases/latest).
+1. Download Stamina-0.2.1.zip from the [latest release](https://github.com/greatyingzi/stamina/releases/latest).
 2. Unzip Stamina.app into /Applications.
 3. If Gatekeeper complains (ad-hoc signed, not notarised): xattr -dr com.apple.quarantine /Applications/Stamina.app
 4. Open Stamina (menu bar only, no Dock icon).
@@ -138,7 +138,7 @@ rm -rf /Applications/Stamina.app
 
 - Stamina's first launch copies the Awake preference keys from the old com.greatyingzi.decaf defaults domain and removes the old com.greatyingzi.decaf.login LaunchAgent.
 - The helper installer boots out and removes com.greatyingzi.decaf.helper, its plist, its pending journal, and the old /Applications/Decaf.app.
-- macfan's CLI and old app remain available; Stamina's Fans module carries only the core fan RPM / Auto / manual target RPM. Temperature charts, presets, curves and localisation are not in v0.2.0.
+- macfan's CLI and old app remain available; Stamina's Fans module carries only the core fan RPM / Auto / manual target RPM. Temperature charts, presets, curves and localisation are not in v0.2.1.
 
 ## How it works
 
@@ -151,7 +151,7 @@ rm -rf /Applications/Stamina.app
 - **Helper restart / reconnect**: helper startup restores pending lid/charge/fan journals to harmless defaults; the app's 15s Awake/Charging timers re-assert the lid lease, band and desired charge state (stamina://refresh does it immediately), while Fans stay Auto. Live-verified with launchctl kickstart -k twice, including timer-only recovery with no manual refresh.
 - **SMC client**: a small Swift AppleSMC IOKit layer in StaminaHelper (ported from macfan-rs). Every read/write checks the SMC result field (not just kern_return). Charge control auto-detects: bfF0/bfD0/bfE0 firmware-managed (bfD0/bfE0 are ui32 percentages stored little-endian), CHTE 4-byte Tahoe, or CH0B/CH0C 1-byte classic. Fan keys use flt/ui8.
 
-## Limitations (v0.2.0)
+## Limitations (v0.2.1)
 
 - Physical lid-close behavior has not been exercised by physically closing the lid; helper pmset control is covered by the live lease tests above.
 - Low-battery auto-stop and timed expiry are covered by code/self-tests, not real power-loss/time-lapse tests yet.
@@ -163,12 +163,14 @@ rm -rf /Applications/Stamina.app
 
 ## Design & architecture
 
-- [R4 unified framework](docs/design-r4-unified-app.md)
+- [UI redesign v0.3 — Volt & Ink](docs/ui-redesign/design-spec.md)
+- [UI reference board](docs/ui-redesign/reference-board.md) · [final QA](docs/ui-redesign/final-qa.md) · [50/50 contact sheet](docs/ui-redesign/contact-sheet.png)
+- - [R4 unified framework](docs/design-r4-unified-app.md)
 - [R3 charge limit](docs/design-r3-charge-limit.md)
 - [R1/R2 design history](docs/design-v0.1.md) and [R2 changes](docs/design-r2.md)
 - [Architecture v0.1 history](docs/architecture-v0.1.md)
 - [R1 visual mockup (HTML)](docs/ui-mockup.html)
-- SwiftUI renders: docs/app-preview-v2/
+- SwiftUI renders: docs/app-preview-v3/
 
 ## Development
 
@@ -176,7 +178,7 @@ rm -rf /Applications/Stamina.app
 swift build
 .build/debug/Stamina --selftest
 .build/debug/Stamina --render-preview docs/app-preview-v2
-./scripts/bundle.sh          # dist/Stamina.app, version 0.2.0
+./scripts/bundle.sh          # dist/Stamina.app, version 0.2.1
 ~~~
 
 - CLI self-tests replace XCTest (the CommandLineTools install here has no XCTest module).

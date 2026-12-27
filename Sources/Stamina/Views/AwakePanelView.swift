@@ -27,33 +27,43 @@ struct AwakePanelView: View {
         return "tap to restart"
     }
 
+    private var dialProgress: Double? {
+        guard model.isActive else { return nil }
+        if let endDate = model.endDate {
+            let total = DurationOption.option(for: model.activeDurationID ?? model.defaultDurationID).seconds
+            if let total = total, total > 0 {
+                return min(1, max(0, endDate.timeIntervalSinceNow / Double(total)))
+            }
+        }
+        return 1.0
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            statusCard
+        VStack(alignment: .leading, spacing: 12) {
+            statusHero
             durationSection
             displaySleepRow
             lidAwakeRow
         }
     }
 
-    private var statusCard: some View {
+    private var statusHero: some View {
         let active = model.isActive
-        return HStack(spacing: 10) {
-            ZStack {
-                Circle()
-                    .fill(active ? Color.white.opacity(0.18) : Color.primary.opacity(0.06))
-                    .frame(width: 44, height: 44)
-                Image(systemName: active ? "cup.and.saucer.fill" : "moon.zzz.fill")
+        return HStack(spacing: 12) {
+            StaminaDial(progress: dialProgress, size: 56, highlighted: active) {
+                Image(systemName: active ? "sun.max.fill" : "moon.fill")
                     .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(active ? Color.white : Color.secondary)
+                    .foregroundStyle(active ? Color.white : Color.staminaTextPrimary)
             }
             VStack(alignment: .leading, spacing: 3) {
                 Text(active ? "Mac is awake" : "Normal sleep")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(active ? Color.white : Color.primary)
+                    .font(StaminaFonts.hero)
+                    .foregroundStyle(active ? Color.white : Color.staminaTextPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 Text(statusSubtitle)
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(active ? Color.white.opacity(0.92) : Color.secondary)
+                    .font(StaminaFonts.small)
+                    .foregroundStyle(active ? Color.white.opacity(0.80) : Color.staminaTextSecondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
@@ -61,82 +71,30 @@ struct AwakePanelView: View {
             Button(active ? "Stop" : "Start") {
                 if active { model.stop() } else { model.start() }
             }
-            .buttonStyle(StatusCardButtonStyle(active: active))
+            .buttonStyle(StaminaStatusButtonStyle(active: active))
         }
-        .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(
-                    active
-                        ? AnyShapeStyle(LinearGradient(colors: [Color.staminaActiveTop, Color.staminaActiveBottom], startPoint: .topLeading, endPoint: .bottomTrailing))
-                        : AnyShapeStyle(Color.primary.opacity(0.06))
-                )
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(active ? Color.white.opacity(0.16) : Color.primary.opacity(0.06), lineWidth: 1)
-        )
+        .staminaHero(active)
     }
 
     private var durationSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("KEEP AWAKE FOR")
-                    .font(.system(size: 10.5, weight: .semibold))
-                    .tracking(1.2)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                if model.isActive {
-                    Text(durationHint)
-                        .font(.system(size: 10))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                }
-            }
-            HStack(spacing: 6) {
-                ForEach(DurationOption.presets) { option in
-                    Button(option.title) {
-                        model.start(durationID: option.id)
-                    }
-                    .buttonStyle(StaminaChipButtonStyle(selected: model.isActive && model.activeDurationID == option.id))
-                }
+            StaminaSectionLabel(title: "Duration", trailing: model.isActive ? durationHint : nil)
+            DurationChipRow(selectedID: model.isActive ? model.activeDurationID : nil) { id in
+                model.start(durationID: id)
             }
         }
     }
 
     private var displaySleepRow: some View {
-        HStack(spacing: 10) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(Color.staminaCaramel.opacity(0.14))
-                    .frame(width: 30, height: 30)
-                Image(systemName: "moon.fill")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color.staminaCaramel)
-            }
-            VStack(alignment: .leading, spacing: 1) {
-                Text("Let the display sleep")
-                    .font(.system(size: 13, weight: .medium))
-                Text(model.allowDisplaySleep ? "Screen may dim, lock and sleep." : "Screen stays on — Caffeine mode.")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            Spacer(minLength: 4)
-            StaminaSwitch(
-                isOn: Binding(
-                    get: { model.allowDisplaySleep },
-                    set: { model.setAllowDisplaySleep($0) }
-                ),
-                label: "Let the display sleep"
+        StaminaToggleRow(
+            icon: "moon.fill",
+            title: "Let the display sleep",
+            detail: model.allowDisplaySleep ? "Screen may dim, lock and sleep." : "Screen stays on — Caffeine mode.",
+            label: "Let the display sleep",
+            isOn: Binding(
+                get: { model.allowDisplaySleep },
+                set: { model.setAllowDisplaySleep($0) }
             )
-        }
-        .padding(10)
-        .background(
-            RoundedRectangle(cornerRadius: 13, style: .continuous)
-                .fill(Color.primary.opacity(0.04))
         )
     }
 
@@ -147,58 +105,21 @@ struct AwakePanelView: View {
     }
 
     private var lidSubtitleColor: Color {
-        if model.keepAwakeWithLidClosed && model.lidHelperAvailable == false { return .orange }
-        return .secondary
+        if model.keepAwakeWithLidClosed && model.lidHelperAvailable == false { return .staminaWarning }
+        return .staminaTextSecondary
     }
 
     private var lidAwakeRow: some View {
-        HStack(spacing: 10) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(Color.staminaCaramel.opacity(0.14))
-                    .frame(width: 30, height: 30)
-                Image(systemName: "laptopcomputer")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color.staminaCaramel)
-            }
-            VStack(alignment: .leading, spacing: 1) {
-                Text("Keep awake with lid closed")
-                    .font(.system(size: 13, weight: .medium))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.9)
-                Text(lidSubtitle)
-                    .font(.system(size: 11))
-                    .foregroundStyle(lidSubtitleColor)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            Spacer(minLength: 4)
-            StaminaSwitch(
-                isOn: Binding(
-                    get: { model.keepAwakeWithLidClosed },
-                    set: { model.setKeepAwakeWithLidClosed($0) }
-                ),
-                label: "Keep awake with lid closed"
+        StaminaToggleRow(
+            icon: "laptopcomputer",
+            title: "Keep awake with lid closed",
+            detail: lidSubtitle,
+            detailColor: lidSubtitleColor,
+            label: "Keep awake with lid closed",
+            isOn: Binding(
+                get: { model.keepAwakeWithLidClosed },
+                set: { model.setKeepAwakeWithLidClosed($0) }
             )
-        }
-        .padding(10)
-        .background(
-            RoundedRectangle(cornerRadius: 13, style: .continuous)
-                .fill(Color.primary.opacity(0.04))
         )
-    }
-}
-
-private struct StatusCardButtonStyle: ButtonStyle {
-    let active: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(active ? Color.staminaEspresso : Color.white)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .background(Capsule().fill(active ? Color.white.opacity(0.92) : Color.staminaAccentStrong))
-            .opacity(configuration.isPressed ? 0.82 : 1)
     }
 }

@@ -1,0 +1,99 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box}
+body{margin:0;padding:28px 24px 24px;background:#0b0e13;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif}
+.board{display:flex;gap:20px;align-items:flex-start;width:1148px}
+.col{width:356px}
+.label{font-size:12px;letter-spacing:.08em;color:#9aa7b1;font-weight:600;margin-bottom:10px;text-transform:uppercase}
+.label b{color:#fff;font-size:14px;letter-spacing:0;margin-right:8px}
+.note{font-size:11px;color:#8f9ba4;margin-top:8px;line-height:1.5}
+.frame{width:336px;height:456px;border-radius:20px;background:var(--bg);color:var(--text);padding:16px;position:relative;overflow:hidden;box-shadow:0 12px 34px rgba(0,0,0,.35)}
+.glow{position:absolute;left:-30px;top:-50px;width:230px;height:180px;border-radius:50%;background:radial-gradient(circle,var(--glow),transparent 70%);pointer-events:none}
+.header{display:flex;align-items:center;gap:10px;height:38px;position:relative;z-index:1}
+.mark{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,var(--hero1),var(--hero2));display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.mark span{font-size:22px;font-weight:800;font-family:ui-rounded,"SF Pro Rounded",-apple-system;color:var(--accent);letter-spacing:-1px}
+.brand{line-height:1.05}
+.brand b{display:block;font-size:21px;font-weight:800;font-family:ui-rounded,"SF Pro Rounded",-apple-system;letter-spacing:-.3px}
+.brand small{display:block;font-size:11px;color:var(--muted);margin-top:3px}
+.gear{margin-left:auto;width:28px;height:28px;border-radius:8px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px}
+.rail{display:flex;gap:6px;height:34px;margin-top:10px;position:relative;z-index:1}
+.tab{flex:1;border-radius:9px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;gap:5px;font-size:11.5px;font-weight:700;color:var(--muted)}
+.tab.on{background:var(--tab);border-color:var(--tab);color:var(--tabtext)}
+.tab.on .ico{color:var(--tabicon)}
+.hero{margin-top:12px;height:84px;border-radius:18px;background:linear-gradient(135deg,var(--hero1),var(--hero2));padding:12px;display:flex;align-items:center;gap:12px;blur;box-shadow:0 10px 22px rgba(0,0,0,.20);border:1px solid var(--heroBorder);position:relative;z-index:1}
+.dial{width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.08);position:relative;display:flex;align-items:center;justify-content:center;flex:none}
+.dial:before{content:"";position:absolute;inset:-4px;border-radius:50%;border:3px solid rgba(255,255,255,.15);border-top-color:var(--accent);border-right-color:var(--accent);transform:rotate(35deg)}
+.dial span{font-size:22px;color:#fff}
+.heroTxt{line-height:1.15;color:#fff}
+.heroTxt b{display:block;font-size:16px;font-weight:700;letter-spacing:-.1px}
+.heroTxt small{display:block;font-size:11.5px;color:rgba(255,255,255,.78);margin-top:4px}
+.stop{margin-left:auto;border:0;border-radius:999px;padding:8px 14px;background:#f3f7f2;color:var(--hero2);font-size:12.5px;font-weight:700}
+.sectionlabel{display:flex;align-items:center;justify-content:space-between;margin:13px 2px 7px;font-size:10px;font-weight:800;letter-spacing:1.1px;color:var(--muted);text-transform:uppercase}
+.sectionlabel small{font-size:10px;font-weight:500;letter-spacing:0;text-transform:none}
+.chips{display:flex;gap:6px}
+.chip{flex:1;height:34px;border-radius:9px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:650;color:var(--text)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--ink)}
+.row{height:56px;border-radius:13px;background:var(--surface);border:1px solid var(--border);padding:9px 10px;display:flex;align-items:center;gap:10px}
+.rowico{width:30px;height:30px;border-radius:9px;background:var(--iconbg);display:flex;align-items:center;justify-content:center;color:var(--iconcolor);font-size:14px;flex:none}
+.rowtxt{line-height:1.15}
+.rowtxt b{display:block;font-size:13px;font-weight:650}
+.rowtxt small{display:block;font-size:11px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.switch{margin-left:auto;width:36px;height:21px;border-radius:999px;background:var(--accent);position:relative;flex:none}
+.switch:after{content:"";position:absolute;top:2px;right:2px;width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.footer{margin-top:12px;display:flex;align-items:center;font-size:10.5px;color:var(--muted)}
+.footer .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:6px}
+.footer .quit{margin-left:auto;font-size:11.5px;color:var(--muted)}
+.palette{display:flex;gap:5px;margin-top:10px}
+.sw{height:18px;border-radius:5px;flex:1}
+</style></head><body>
+<div class="board">
+  <div class="col" style="--bg:#F4F6F4;--surface:#FFFFFF;--border:#E2E9E3;--text:#111A16;--muted:#78877D;--accent:#B7F26B;--ink:#0E1A15;--tab:#0E1A15;--tabtext:#F3F7F2;--tabicon:#B7F26B;--hero1:#174B37;--hero2:#071713;--heroBorder:rgba(183,242,107,.28);--iconbg:#EDF4E8;--iconcolor:#4C7A2E;--glow:rgba(183,242,107,.20);--heroText:#fff;--palette:''">
+    <div class="label"><b>A</b>VOLT &amp; INK</div>
+    <div class="frame">
+      <div class="glow"></div>
+      <div class="header"><div class="mark"><span>S</span></div><div class="brand"><b>Stamina</b><small>Keep your Mac going.</small></div><div class="gear">⚙</div></div>
+      <div class="rail"><div class="tab on"><span class="ico">☀</span>Awake</div><div class="tab"><span>▤</span>Charging</div><div class="tab"><span>✺</span>Fans</div></div>
+      <div class="hero"><div class="dial"><span>☀</span></div><div class="heroTxt"><b>Mac is awake</b><small>1h left</small></div><button class="stop">Stop</button></div>
+      <div class="sectionlabel">Duration<small>ends 19:29 · tap to restart</small></div>
+      <div class="chips"><div class="chip">10m</div><div class="chip">30m</div><div class="chip on">1h</div><div class="chip">2h</div><div class="chip">4h</div><div class="chip">8h</div><div class="chip">∞</div></div>
+      <div class="row" style="margin-top:12px"><div class="rowico">☾</div><div class="rowtxt"><b>Let the display sleep</b><small>Screen may dim, lock and sleep.</small></div><div class="switch"></div></div>
+      <div class="row" style="margin-top:10px"><div class="rowico">▣</div><div class="rowtxt"><b>Keep awake with lid closed</b><small>Lid closed: Mac stays awake.</small></div><div class="switch"></div></div>
+      <div class="footer"><span class="dot"></span>Helper v3 · running<span class="quit">Quit</span></div>
+    </div>
+    <div class="palette"><div class="sw" style="background:#F4F6F4"></div><div class="sw" style="background:#0E1A15"></div><div class="sw" style="background:#B7F26B"></div><div class="sw" style="background:#FFFFFF;border:1px solid #ddd"></div><div class="sw" style="background:#174B37"></div></div>
+    <div class="note">Calm cool mist + deep forest ink + a single volt accent. Instrument dials; one focus per tab.</div>
+  </div>
+  <div class="col" style="--bg:#F5F7FA;--surface:#FFFFFF;--border:#DFE6EF;--text:#101827;--muted:#718096;--accent:#2F7DF6;--ink:#14223B;--tab:#14223B;--tabtext:#FFFFFF;--tabicon:#9CC3FF;--hero1:#1D4ED8;--hero2:#0E2A60;--heroBorder:rgba(255,255,255,.18);--iconbg:#EAF2FF;--iconcolor:#2F7DF6;--glow:rgba(47,125,246,.16);--heroText:#fff">
+    <div class="label"><b>B</b>MIST &amp; COBALT</div>
+    <div class="frame">
+      <div class="glow"></div>
+      <div class="header"><div class="mark"><span>S</span></div><div class="brand"><b>Stamina</b><small>Keep your Mac going.</small></div><div class="gear">⚙</div></div>
+      <div class="rail"><div class="tab on"><span class="ico">☀</span>Awake</div><div class="tab"><span>▤</span>Charging</div><div class="tab"><span>✺</span>Fans</div></div>
+      <div class="hero"><div class="dial"><span>☀</span></div><div class="heroTxt"><b>Mac is awake</b><small>1h left</small></div><button class="stop">Stop</button></div>
+      <div class="sectionlabel">Duration<small>ends 19:29 · tap to restart</small></div>
+      <div class="chips"><div class="chip">10m</div><div class="chip">30m</div><div class="chip on">1h</div><div class="chip">2h</div><div class="chip">4h</div><div class="chip">8h</div><div class="chip">∞</div></div>
+      <div class="row" style="margin-top:12px"><div class="rowico">☾</div><div class="rowtxt"><b>Let the display sleep</b><small>Screen may dim, lock and sleep.</small></div><div class="switch"></div></div>
+      <div class="row" style="margin-top:10px"><div class="rowico">▣</div><div class="rowtxt"><b>Keep awake with lid closed</b><small>Lid closed: Mac stays awake.</small></div><div class="switch"></div></div>
+      <div class="footer"><span class="dot"></span>Helper v3 · running<span class="quit">Quit</span></div>
+    </div>
+    <div class="palette"><div class="sw" style="background:#F5F7FA"></div><div class="sw" style="background:#14223B"></div><div class="sw" style="background:#2F7DF6"></div><div class="sw" style="background:#FFFFFF;border:1px solid #ddd"></div><div class="sw" style="background:#1D4ED8"></div></div>
+    <div class="note">Airy porcelain surfaces, navy ink and cobalt. Safe, native; risks reading like a default dashboard.</div>
+  </div>
+  <div class="col" style="--bg:#161513;--surface:#22211E;--border:#34322D;--text:#F2EFE9;--muted:#9C978F;--accent:#FF8B5C;--ink:#11100E;--tab:#FF8B5C;--tabtext:#1A120E;--tabicon:#1A120E;--hero1:#4A2B20;--hero2:#120C09;--heroBorder:rgba(255,139,92,.28);--iconbg:#33251F;--iconcolor:#FF8B5C;--glow:rgba(255,139,92,.18);--heroText:#fff">
+    <div class="label"><b>C</b>SOLAR GRAPHITE</div>
+    <div class="frame">
+      <div class="glow"></div>
+      <div class="header"><div class="mark"><span>S</span></div><div class="brand"><b>Stamina</b><small>Keep your Mac going.</small></div><div class="gear">⚙</div></div>
+      <div class="rail"><div class="tab on"><span class="ico">☀</span>Awake</div><div class="tab"><span>▤</span>Charging</div><div class="tab"><span>✺</span>Fans</div></div>
+      <div class="hero"><div class="dial"><span>☀</span></div><div class="heroTxt"><b>Mac is awake</b><small>1h left</small></div><button class="stop">Stop</button></div>
+      <div class="sectionlabel">Duration<small>ends 19:29 · tap to restart</small></div>
+      <div class="chips"><div class="chip">10m</div><div class="chip">30m</div><div class="chip on">1h</div><div class="chip">2h</div><div class="chip">4h</div><div class="chip">8h</div><div class="chip">∞</div></div>
+      <div class="row" style="margin-top:12px"><div class="rowico">☾</div><div class="rowtxt"><b>Let the display sleep</b><small>Screen may dim, lock and sleep.</small></div><div class="switch"></div></div>
+      <div class="row" style="margin-top:10px"><div class="rowico">▣</div><div class="rowtxt"><b>Keep awake with lid closed</b><small>Lid closed: Mac stays awake.</small></div><div class="switch"></div></div>
+      <div class="footer"><span class="dot"></span>Helper v3 · running<span class="quit">Quit</span></div>
+    </div>
+    <div class="palette"><div class="sw" style="background:#161513"></div><div class="sw" style="background:#FF8B5C"></div><div class="sw" style="background:#22211E;border:1px solid #444"></div><div class="sw" style="background:#F2EFE9"></div><div class="sw" style="background:#4A2B20"></div></div>
+    <div class="note">Warm graphite + ember coral. Energetic, close to home-screen widgets; risks leaning warm again.</div>
+  </div>
+</div>
+</body></html>

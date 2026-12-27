@@ -19,7 +19,7 @@ enum ModuleID: String, CaseIterable, Identifiable {
 
     var symbolName: String {
         switch self {
-        case .awake: return "cup.and.saucer"
+        case .awake: return "sun.max"
         case .charging: return "battery.75"
         case .fans: return "fan"
         }

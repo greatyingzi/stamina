@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Unified popover: header + module switcher + current module + footer.
+/// Unified popover: fixed header, fixed module rail, top-aligned module lane, bottom-anchored footer.
 struct PopoverRootView: View {
     @ObservedObject var shell: AppShell
     var onOpenSettings: () -> Void
@@ -8,31 +8,38 @@ struct PopoverRootView: View {
     var onQuit: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(spacing: 0) {
             header
+                .frame(height: 38)
             moduleSwitcher
+                .padding(.top, 10)
             moduleContent
+                .padding(.top, 12)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             footer
+                .padding(.top, 10)
         }
         .padding(16)
-        .frame(width: 336, height: 440)
+        .frame(width: StaminaLayout.popoverWidth, height: StaminaLayout.popoverHeight)
         .background(StaminaBackground())
     }
 
     private var header: some View {
         HStack(spacing: 10) {
-            StaminaLogo(size: 38)
+            StaminaLogo(size: 36)
             VStack(alignment: .leading, spacing: 1) {
                 Text("Stamina")
-                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                    .font(StaminaFonts.brand)
+                    .foregroundStyle(Color.staminaTextPrimary)
                 Text("Keep your Mac going.")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+                    .font(StaminaFonts.caption)
+                    .foregroundStyle(Color.staminaTextSecondary)
+                    .lineLimit(1)
             }
             Spacer(minLength: 6)
             Button(action: onOpenSettings) {
                 Image(systemName: "gearshape")
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.system(size: 13, weight: .medium))
             }
             .buttonStyle(StaminaIconButtonStyle())
             .help("Settings")
@@ -42,28 +49,35 @@ struct PopoverRootView: View {
     private var moduleSwitcher: some View {
         HStack(spacing: 6) {
             ForEach(shell.modules) { module in
+                let selected = shell.selectedModule == module
                 Button {
                     shell.selectedModule = module
                 } label: {
-                    HStack(spacing: 4) {
+                    HStack(spacing: 5) {
                         Image(systemName: module.symbolName)
                             .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(selected ? Color.staminaAccent : Color.staminaTextMuted)
                         Text(module.title)
                             .font(.system(size: 11.5, weight: .semibold, design: .rounded))
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                     }
-                    .foregroundStyle(shell.selectedModule == module ? Color.white : Color.primary.opacity(0.75))
+                    .foregroundStyle(selected ? Color.white : Color.staminaTextSecondary)
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
+                    .frame(height: 34)
                     .background(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(shell.selectedModule == module ? Color.staminaAccentStrong : Color.primary.opacity(0.06))
+                        RoundedRectangle(cornerRadius: StaminaLayout.chipRadius, style: .continuous)
+                            .fill(selected ? Color.staminaInk : Color.staminaSurface)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: StaminaLayout.chipRadius, style: .continuous)
+                            .strokeBorder(selected ? Color.staminaAccent.opacity(0.22) : Color.staminaBorder, lineWidth: 1)
                     )
                 }
                 .buttonStyle(.plain)
             }
         }
+        .frame(height: 34)
     }
 
     @ViewBuilder
@@ -79,36 +93,32 @@ struct PopoverRootView: View {
     }
 
     private var footer: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 7) {
+            Circle()
+                .fill(footerDotColor)
+                .frame(width: 6, height: 6)
             Text(helperFooterText)
-                .font(.system(size: 10.5))
-                .foregroundStyle(shell.helperNeedsUpdate ? Color.orange : Color.secondary)
+                .font(StaminaFonts.caption)
+                .foregroundStyle(shell.helperNeedsUpdate ? Color.staminaWarning : Color.staminaTextSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Spacer(minLength: 4)
             Button("Quit") { onQuit() }
-                .buttonStyle(.plain)
-                .font(.system(size: 11.5))
-                .foregroundStyle(.secondary)
+                .buttonStyle(StaminaGhostButtonStyle())
+                .font(StaminaFonts.small)
         }
-        .padding(.top, 2)
+        .frame(height: 18)
+    }
+
+    private var footerDotColor: Color {
+        if shell.helperNeedsUpdate { return .staminaWarning }
+        if shell.helperVersion != nil { return .staminaAccentStrong }
+        return .staminaTextMuted
     }
 
     private var helperFooterText: String {
         if shell.helperNeedsUpdate { return "Helper needs update — install/update the helper." }
         if let version = shell.helperVersion { return "Helper v\(version) · running" }
         return "Helper not installed."
-    }
-}
-
-struct StaminaIconButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .foregroundStyle(.secondary)
-            .frame(width: 28, height: 28)
-            .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(Color.primary.opacity(configuration.isPressed ? 0.14 : 0.06))
-            )
     }
 }
