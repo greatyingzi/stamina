@@ -1,12 +1,26 @@
 import Foundation
 
-// MARK: - Charge limit (AppleSMC CH0B)
+// MARK: - Charge limit (AppleSMC)
 
-/// Apple Silicon charging inhibit: CH0B = 0x00 allows charging, 0x02 inhibits it.
-/// Mirrors AlDente's Helper.swift behavior, with a readback check and journal.
+/// Apple Silicon charging control has several generations:
+/// - bfF0/bfD0/bfE0: firmware-managed limits (newer macOS 26/27-era firmware),
+///   values are ui32 percentages stored little-endian, activation 0x02.
+/// - CHTE: single 4-byte Tahoe key, 01 00 00 00 disables, 00 00 00 00 enables.
+/// - CH0B/CH0C: classic legacy keys, 02 inhibits, 00 allows.
+/// Detection is by SMC key presence, never by macOS version.
 final class ChargePolicy {
+    enum Mode {
+        case firmware
+        case tahoe
+        case legacy
+        case unsupported
+    }
+
     let pendingURL: URL
     private let smc: SMCClient?
+    private(set) var mode: Mode
+    private(set) var stopPercent: Int = 85
+    private(set) var resumePercent: Int = 80
 
     init(
         smc: SMCClient?,
@@ -14,55 +28,196 @@ final class ChargePolicy {
     ) {
         self.smc = smc
         self.pendingURL = pendingURL
+        if let smc = smc {
+            if smc.hasKey("bfF0") && smc.hasKey("bfD0") && smc.hasKey("bfE0") {
+                self.mode = .firmware
+            } else if smc.hasKey("CHTE") {
+                self.mode = .tahoe
+            } else if smc.hasKey("CH0B") {
+                self.mode = .legacy
+            } else {
+                self.mode = .unsupported
+            }
+        } else {
+            self.mode = .unsupported
+        }
+    }
+
+    var controlLabel: String {
+        switch mode {
+        case .firmware: return "firmware-managed bfF0/bfD0/bfE0"
+        case .tahoe: return "Tahoe CHTE"
+        case .legacy: return "legacy CH0B/CH0C"
+        case .unsupported: return "unsupported"
+        }
+    }
+
+    var isSupported: Bool { mode != .unsupported }
+
+    func configure(stopPercent: Int, resumePercent: Int) -> Bool {
+        let stop = min(95, max(50, stopPercent))
+        let resume = min(stop - 5, max(40, resumePercent))
+        guard resume < stop else { return false }
+        self.stopPercent = stop
+        self.resumePercent = resume
+        return true
     }
 
     var hasPendingRestore: Bool {
         FileManager.default.fileExists(atPath: pendingURL.path)
     }
 
-    /// Returns (ok, errorMessage).
+    /// Returns (ok, errorMessage). allowed=false activates the limit/band; allowed=true
+    /// returns to normal charging and clears the journal.
     func setAllowed(_ allowed: Bool) -> (Bool, String) {
-        guard let smc else { return (false, "AppleSMC unavailable") }
+        guard let smc = smc else { return (false, "AppleSMC unavailable") }
+        guard mode != .unsupported else {
+            return (false, "Unsupported charging firmware (no bfF0/CHTE/CH0B keys)")
+        }
+
         if !allowed { _ = writePending() }
-
-        let value: UInt8 = allowed ? 0x00 : 0x02
-        let wrote = smc.writeByte("CH0B", value: value, explicitSize: 1)
-        var verified = false
-        if wrote {
-            for _ in 0..<10 {
-                if let readback = smc.readByte("CH0B", explicitSize: 1) {
-                    if allowed ? (readback == 0) : (readback != 0) {
-                        verified = true
-                        break
-                    }
-                }
-                usleep(50_000)
-            }
-        }
-
-        if verified {
+        let result = apply(smc: smc, allowed: allowed)
+        if result.0 {
             if allowed { _ = removePending() }
-            return (true, "")
+            return result
         }
 
-        // Rollback to the harmless state (charging allowed) if the write failed.
-        _ = smc.writeByte("CH0B", value: 0x00, explicitSize: 1)
-        _ = removePending()
-        return (false, "CH0B write/readback failed (wrote=\(wrote), allowed=\(allowed))")
+        if !allowed {
+            // Roll back to the harmless state (charging allowed).
+            _ = apply(smc: smc, allowed: true)
+            _ = removePending()
+        }
+        return result
     }
 
     func restorePendingIfNeeded() -> Bool {
         guard hasPendingRestore else { return true }
-        let result = setAllowed(true)
-        return result.0
+        return setAllowed(true).0
     }
 
     func readInhibited() -> (inhibited: Bool, ok: Bool, error: String) {
-        guard let smc else { return (false, false, "AppleSMC unavailable") }
-        guard let value = smc.readByte("CH0B", explicitSize: 1) else {
-            return (false, false, "CH0B read failed")
+        guard let smc = smc else { return (false, false, "AppleSMC unavailable") }
+        switch mode {
+        case .firmware:
+            guard let activation = smc.readByte("bfF0", explicitSize: 1) else {
+                return (false, false, "bfF0 read failed")
+            }
+            return (activation == 0x02, true, "")
+        case .tahoe:
+            guard let bytes = smc.read("CHTE", explicitSize: 4)?.bytes, bytes.count == 4 else {
+                return (false, false, "CHTE read failed")
+            }
+            return (bytes.contains(where: { $0 != 0 }), true, "")
+        case .legacy:
+            guard let value = smc.readByte("CH0B", explicitSize: 1) else {
+                return (false, false, "CH0B read failed")
+            }
+            return (value != 0, true, "")
+        case .unsupported:
+            return (false, false, "Unsupported charging firmware (no bfF0/CHTE/CH0B keys)")
         }
-        return (value != 0, true, "")
+    }
+
+    private func apply(smc: SMCClient, allowed: Bool) -> (Bool, String) {
+        switch mode {
+        case .firmware: return applyFirmware(smc: smc, allowed: allowed)
+        case .tahoe: return applyTahoe(smc: smc, allowed: allowed)
+        case .legacy: return applyLegacy(smc: smc, allowed: allowed)
+        case .unsupported: return (false, "Unsupported charging firmware")
+        }
+    }
+
+    private func readFirmwarePercent(_ key: String, smc: SMCClient) -> Int? {
+        guard let bytes = smc.read(key, explicitSize: 4)?.bytes, bytes.count == 4 else { return nil }
+        let value = Int(bytes[0]) | (Int(bytes[1]) << 8) | (Int(bytes[2]) << 16) | (Int(bytes[3]) << 24)
+        return value
+    }
+
+    private func encodeFirmwarePercent(_ value: Int) -> [UInt8] {
+        return [UInt8(value & 0xff), 0, 0, 0]
+    }
+
+    private func applyFirmware(smc: SMCClient, allowed: Bool) -> (Bool, String) {
+        if allowed {
+            guard let activation = smc.readByte("bfF0", explicitSize: 1) else {
+                return (false, "bfF0 read failed")
+            }
+            if activation == 0x00 { return (true, "") }
+            guard smc.writeByte("bfF0", value: 0x00, explicitSize: 1) else {
+                return (false, "bfF0 deactivate write failed")
+            }
+            for _ in 0..<20 {
+                if smc.readByte("bfF0", explicitSize: 1) == 0x00 { return (true, "") }
+                usleep(50_000)
+            }
+            return (false, "bfF0 did not deactivate")
+        }
+
+        let upper = stopPercent
+        let lower = resumePercent
+        if smc.readByte("bfF0", explicitSize: 1) == 0x02,
+           readFirmwarePercent("bfD0", smc: smc) == upper,
+           readFirmwarePercent("bfE0", smc: smc) == lower {
+            return (true, "")
+        }
+
+        // Required write order: deactivate, upper, lower, activate.
+        guard smc.writeByte("bfF0", value: 0x00, explicitSize: 1) else {
+            return (false, "bfF0 deactivate write failed")
+        }
+        guard smc.write("bfD0", bytes: encodeFirmwarePercent(upper), explicitSize: 4) else {
+            return (false, "bfD0 upper write failed")
+        }
+        guard smc.write("bfE0", bytes: encodeFirmwarePercent(lower), explicitSize: 4) else {
+            return (false, "bfE0 lower write failed")
+        }
+        guard smc.writeByte("bfF0", value: 0x02, explicitSize: 1) else {
+            return (false, "bfF0 activate write failed")
+        }
+
+        for _ in 0..<20 {
+            if smc.readByte("bfF0", explicitSize: 1) == 0x02,
+               readFirmwarePercent("bfD0", smc: smc) == upper,
+               readFirmwarePercent("bfE0", smc: smc) == lower {
+                return (true, "")
+            }
+            usleep(50_000)
+        }
+        return (false, "firmware charge limit readback mismatch")
+    }
+
+    private func applyTahoe(smc: SMCClient, allowed: Bool) -> (Bool, String) {
+        let target: [UInt8] = allowed ? [0x00, 0, 0, 0] : [0x01, 0, 0, 0]
+        guard smc.write("CHTE", bytes: target, explicitSize: 4) else {
+            return (false, "CHTE write failed")
+        }
+        for _ in 0..<20 {
+            if let bytes = smc.read("CHTE", explicitSize: 4)?.bytes, bytes.count == 4 {
+                let active = bytes.contains(where: { $0 != 0 })
+                if allowed ? !active : active { return (true, "") }
+            }
+            usleep(50_000)
+        }
+        return (false, "CHTE readback mismatch")
+    }
+
+    private func applyLegacy(smc: SMCClient, allowed: Bool) -> (Bool, String) {
+        let target: UInt8 = allowed ? 0x00 : 0x02
+        guard smc.writeByte("CH0B", value: target, explicitSize: 1) else {
+            return (false, "CH0B write failed")
+        }
+        if smc.hasKey("CH0C") {
+            guard smc.writeByte("CH0C", value: target, explicitSize: 1) else {
+                return (false, "CH0C write failed")
+            }
+        }
+        for _ in 0..<20 {
+            if let value = smc.readByte("CH0B", explicitSize: 1) {
+                if allowed ? (value == 0) : (value != 0) { return (true, "") }
+            }
+            usleep(50_000)
+        }
+        return (false, "CH0B readback mismatch")
     }
 
     private func writePending() -> Bool {
@@ -169,23 +324,25 @@ final class FanPolicy {
             let targetBytes = FanPolicy.floatLEBytes(Float(target))
             let targetOK = smc.write("F\(c)Tg", bytes: targetBytes, explicitSize: 4)
             if !modeOK || !targetOK {
+                NSLog("StaminaHelper: fan %d write failed modeOK=%@ targetOK=%@", fan.index, modeOK ? "yes" : "no", targetOK ? "yes" : "no")
                 _ = writeAuto(smc: smc, snapshot: snapshot)
                 _ = removePending()
-                return (false, "fan \(fan.index) write failed")
+                return (false, "fan \(fan.index) write failed (mode=\(modeOK), target=\(targetOK))")
             }
             expected.append((String(c), target))
         }
 
-        // Poll for readback (target + mode). The SMC applies target speed a little later.
+        // Accept target readback; FnMd readback differs on some Apple Silicon firmware
+        // (target + current speed is the observable proof that the SMC accepted it).
         for _ in 0..<15 {
             let (afterOpt, _) = readFans()
             if let after = afterOpt, after.count == expected.count {
                 var ok = true
-                for (index, pair) in expected.enumerated() {
+                for pair in expected {
                     let c = pair.0
                     let wanted = pair.1
-                    let fan = after.first(where: { "F\(FanPolicy.fanChars[$0.index])" == c })
-                    if fan == nil || !fan!.forced || abs(fan!.target - wanted) > 2.0 {
+                    let fan = after.first(where: { item in "F\(FanPolicy.fanChars[item.index])" == c })
+                    if fan == nil || abs(fan!.target - wanted) > 2.0 {
                         ok = false
                         break
                     }

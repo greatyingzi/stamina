@@ -12,9 +12,9 @@
   - **FanModule**: fan read polling every 3s, Auto/manual target RPM, JSON fan decode, helper v2 gate.
   - **Views**: PopoverRootView (header + module switcher + panel + footer), AwakePanelView, ChargePanelView, FanPanelView; SettingsView (custom sidebar: General/Awake/Charging/Fans/About).
 - **StaminaHelper** (root LaunchDaemon, Mach service com.greatyingzi.stamina.helper, label same):
-  - XPC protocol StaminaHelperProtocol: version, ping, lid acquire/release, charge acquire/release, setChargingAllowed, readChargingInhibited, readFans, setFanMode; version = 2.
+  - XPC protocol StaminaHelperProtocol: version, ping, lid acquire/release, charge acquire/release, configureChargeBand, setChargingAllowed, readChargingInhibited, readFans, setFanMode; version = 2.
   - LidSleepPolicy (pmset disablesleep 1/0 + pending journal).
-  - ChargePolicy (CH0B 0x00/0x02 via AppleSMC, explicit 1-byte size, readback, rollback, pending journal).
+  - ChargePolicy: detects charge-control family by SMC key presence and never by macOS version: bfF0/bfD0/bfE0 firmware-managed (bfD0=upper, bfE0=lower: ui32 percentages little-endian; activation bfF0=0x02; required write order bfF0=00 → bfD0=upper → bfE0=lower → bfF0=02; allowed=true → bfF0=00, readback verified); CHTE Tahoe (4 bytes: 01 00 00 00 inhibits, 00 00 00 00 allows); CH0B/CH0C legacy (02 inhibits, 00 allows). The active band is configured by XPC configureChargeBand(stopPercent,resumePercent) and defaults to 85/80. On this Mac CH0B/CH0C/CHTE all return keyInfo result 132 (not found) while bfF0/bfD0/bfE0 exist, so the firmware-managed path is used. Every SMC call now checks the SMC result field (not only kern_return).
   - FanPolicy (FNum, F0Ac, F0Mn, F0Mx, F0Tg, F0Md; manual = FnMd=1 + FnTg floatLE; auto = FnMd=0; readback poll; pending journal).
   - SMCClient: Swift IOKit AppleSMC layer (ported from macfan-rs): 80-byte KeyData buffer, offsets key 0 / dataSize 28 / dataType 32 / command 42 / bytes 48; read/write/keyInfo; flt, fpe2, ui16, ui8 decode.
 - **LegacyMigration**: copies Awake prefs from com.greatyingzi.decaf into com.greatyingzi.stamina once; bootouts/removes the old com.greatyingzi.decaf.login LaunchAgent.
@@ -50,11 +50,15 @@ Evaluate only when enabled + helper v2 + charge lease; on battery: allowed=true 
 
 - Build: swift build passes; selftest passes (Awake assertions/defaults, charge hysteresis, lid journal).
 - Preview: docs/app-preview-v2 (ImageRenderer; native Form/Slider replaced by custom StaminaSlider/StaminaSwitch for renderability).
-- Live: v0.1.1 helper installed at 14:18; Stamina app 0.2.0 installed at 16:35; old Decaf app removed and old login agent removed; helper v2 install prompt pending at the time of writing; AlDente quit & login item removed. Once helper v2 is approved, verify: CH0B 02/00 readback, fan manual/auto readback, helper log, fail-safe on quit/crash.
+- Live: v0.1.1 helper installed at 14:18; Stamina app 0.2.0 installed at 16:35; old Decaf app removed and old login agent removed; first helper v2 approved/installed 16:44; AlDente quit & login item removed.
+- SMC discovery (17:00-17:25): CH0B, CH0C and CHTE all return keyInfo result 132 (not found); enumerating 2181 keys finds **bfF0 (ui8) / bfD0 (ui32) / bfE0 (ui32)** and CHIE. ChargePolicy was rewritten to auto-detect firmware-managed bfF0/bfD0/bfE0 first, then CHTE, then CH0B/CH0C, and to pass the 85/80 band via configureChargeBand. `--smc-keys` / `--smc-probe` now print SMC result fields. Firmware charge-limit activation still awaits the second helper update.
+- Fan attempt with the first helper v2: F0Tg target 3000 was accepted and current rose to ~2998/2994 rpm, but F0Md readback stayed 0, so the old strict check rolled it back. FanPolicy now accepts a manual target if FnTg readback matches (mode readback differences on some Apple Silicon firmware are tolerated); app keeps command mode state. Verify after helper update.
+- At 17:31 the app bundle with the configure method was installed; helper install prompt (osascript pid 1924) is waiting for the administrator approval at 17:35. The app was SIGSTOPed at 17:35 to stop a retry loop that was churning the lid lease while the old helper lacked configureChargeBand. Resume and verify after helper update: bfF0=02 + bfD0=85 + bfE0=80 readback, then allow (bfF0=00), fan manual 3000 + auto, fail-safe on quit/crash.
 
 ## Known limits
 
 - Physical lid-close test; helper restart live test (root); low-battery stop and timed expiry live tests.
-- AlDente conflict: AlDente was running during earlier v0.1.1; quit/removed its login item for 0.2 migration. Only one writer on CH0B.
+- AlDente conflict: AlDente was running during earlier v0.1.1; quit/removed its login item for 0.2 migration. Its CH0B key is absent on this Tahoe firmware, so its limit was ineffective. Only one charge controller should run.
+- Firmware-managed bfF0 mode: above the upper limit, Apple firmware may stop drawing wall power and use the battery, so percentage can drop (same as batt describes).
 - SleepDisabled=1 blocks Apple menu Sleep while lid-protected Awake session active.
 - No Developer ID; ad-hoc signed; no auto-update; no localisation.

@@ -35,9 +35,9 @@ More SwiftUI renders: [Awake idle](docs/app-preview-v2/popover-awake-idle.png) �
 - Limit charging toggle, default **ON**.
 - **Stop charging at 85%**, **resume charging below 80%** (5-point hysteresis). Both adjustable as core thresholds; default 85/80.
 - Only applies on AC power while Stamina is running. On battery the limit is inactive and charging is allowed.
-- SMC write is CH0B on Apple Silicon: 0x02 inhibits charging, 0x00 allows it. Every write is read back; a failed write is rolled back to 0x00.
+- SMC charge control is detected by **key presence**, never by macOS version: newer firmware uses **bfF0/bfD0/bfE0** firmware-managed limits (upper/lower percentages, activation 0x02); Tahoe uses **CHTE** (4-byte: 0x01 disables, 0x00 enables); classic firmware uses **CH0B/CH0C** (0x02 inhibits, 0x00 allows). This Mac's Tahoe firmware exposes bfF0/bfD0/bfE0 and has no CH0B/CHTE, so Stamina uses the firmware-managed path. Every write is read back; on failure charging is restored.
 - Quit / crash / helper restart → normal charging is restored (fail-safe). No discharge, calibration, health report, sailing or sailing-style extras.
-- Detects a running AlDente and shows a warning: only one app should write CH0B. Turn off AlDente's charge limit or quit it when using Stamina's Charging module.
+- Detects a running AlDente and shows a warning: only one charge controller should run. On this Tahoe firmware AlDente's CH0B key is absent and its limit was not taking effect; AlDente was quit and removed from login for the v0.2 migration.
 
 ### Fans (core of macfan)
 
@@ -49,7 +49,7 @@ More SwiftUI renders: [Awake idle](docs/app-preview-v2/popover-awake-idle.png) �
 
 - One menu bar icon with a module switcher: Awake · Charging · Fans.
 - One Settings window with a sidebar: General · Awake · Charging · Fans · About.
-- One shared root helper v2 (com.greatyingzi.stamina.helper) handles pmset disablesleep, charging CH0B, and fan SMC keys.
+- One shared root helper v2 (com.greatyingzi.stamina.helper) handles pmset disablesleep, charging (bfF0/bfD0/bfE0 or CHTE/CH0B), and fan SMC keys.
 - A single-instance guard keeps one Stamina running.
 - URL scheme: stamina://start?duration=30m, stamina://stop, stamina://toggle, stamina://settings?tab=charging, stamina://charge?value=on|off, stamina://charge-stop?value=85, stamina://charge-resume?value=80, stamina://fan?value=auto|3000, stamina://module?value=fans, stamina://install-helper, stamina://refresh, stamina://quit.
 - CLI: /Applications/Stamina.app/Contents/MacOS/Stamina --command charge:on (same commands become URLs).
@@ -139,10 +139,10 @@ rm -rf /Applications/Stamina.app
 - **Avail/Charging/Fans modules** are compile-time modules registered in ModuleRegistry (ModuleID: awake, charging, fans); the shell (AppShell) owns one HelperClient and the three @MainActor module models. Adding a module = new model + panel/settings views + registry entry.
 - **DecafHelper → StaminaHelper v2**: one root LaunchDaemon at /Library/LaunchDaemons/com.greatyingzi.stamina.helper.plist, Mach service com.greatyingzi.stamina.helper. The XPC protocol has a version method (2) and capabilities; old v1 helpers still satisfy Awake but Charging/Fans show “Helper v2 needed”.
 - **Lid**: Awake holds an IOPM assertion for idle sleep + PreventSystemSleep (AC fallback) + pmset disablesleep via a lid lease. Lid helper journal: /Library/Application Support/Stamina/lid-awake.pending.
-- **Charging**: module reads battery every 15s; AC + enabled → hysteresis decision (allow below resume; inhibit at/above stop; keep state in between). Helper writes CH0B 0x02/0x00 and verifies readback. Journal: /Library/Application Support/Stamina/charge-limit.pending; restored on helper start / connection loss / quit.
+- **Charging**: module reads battery every 15s; AC + enabled → hysteresis decision (allow below resume; inhibit at/above stop; keep state in between). It sends stop/resume to the helper (configureChargeBand). Helper activates the firmware band bfF0=02 + bfD0=upper + bfE0=lower (write order: deactivate, upper, lower, activate) on firmware-managed Macs, or writes CHTE/CH0B in older modes, and verifies readback. Journal: /Library/Application Support/Stamina/charge-limit.pending; restored on helper start / connection loss / quit.
 - **Fans**: helper reads FNum, F0Ac/F0Mn/F0Mx/F0Tg/F0Md; manual = FnMd 1 + FnTg float LE target, clamped per fan; auto = FnMd 0; readback verified. Journal: /Library/Application Support/Stamina/fan-manual.pending; helper start / connection loss / quit → Auto.
 - **Fail-safe**: lid → allow sleep, charging → allow, fans → Auto when the app quits/crashes or the helper connection is lost. Quitting the app restores the harmless defaults.
-- **SMC client**: a small Swift AppleSMC IOKit layer in StaminaHelper (ported from macfan-rs); CH0B key info has size 0 on this Mac, so charging uses explicit 1-byte size. Charge control is CH0B only (same as AlDente's current Helper.swift); fan keys use flt/ui8.
+- **SMC client**: a small Swift AppleSMC IOKit layer in StaminaHelper (ported from macfan-rs). Every read/write checks the SMC result field (not just kern_return). Charge control auto-detects: bfF0/bfD0/bfE0 firmware-managed (bfD0/bfE0 are ui32 percentages stored little-endian), CHTE 4-byte Tahoe, or CH0B/CH0C 1-byte classic. Fan keys use flt/ui8.
 
 ## Limitations (v0.2.0)
 
@@ -150,7 +150,8 @@ rm -rf /Applications/Stamina.app
 - Helper restart live test requires root (pending journals are covered by self-tests; the live test on v0.1.1 could not kickstart the root service).
 - Low-battery auto-stop and timed expiry are covered by code/self-tests, not real power-loss/time-lapse tests yet.
 - While the helper holds SleepDisabled=1, the Apple menu's Sleep is blocked; stop the Awake session to sleep.
-- AlDente must not be writing CH0B at the same time; the UI warns when it is running.
+- AlDente must not run as a second charge controller; the UI warns when it is running. On this Tahoe Mac AlDente's CH0B was missing, so it was not limiting charge, but it was quit and removed from login for v0.2.
+- Firmware-managed bfF0 mode: if the battery is above the upper limit, Apple firmware may stop drawing wall power and run from the battery, so the percentage can fall (this is Apple's behavior, same as batt describes).
 - Charge limit is AC-only; on battery the limit is inactive. Users on a desktop Mac (no battery) see Fan/Charging status accordingly.
 - Ad-hoc signed, not notarised; no auto-update, notifications, schedules, triggers or global hotkeys.
 

@@ -29,6 +29,8 @@ final class ChargeModule: ObservableObject {
     private var checkInFlight = false
     private var leaseInFlight = false
     private var setInFlight = false
+    private var configureInFlight = false
+    private var bandConfigured = false
     private var lastOnBattery: Bool?
     private var allowed = true
 
@@ -87,8 +89,10 @@ final class ChargeModule: ObservableObject {
         guard !checkInFlight, !leaseInFlight else { return }
 
         checkInFlight = true
+        DebugLog.write("Charge refreshNow enabled=\(enabled) helperReady=\(helperReady) lease=\(leaseActive)")
         helper.version { [weak self] version in
             guard let self = self else { return }
+            DebugLog.write("Charge version callback=\(version ?? -1)")
             self.checkInFlight = false
             self.helperVersion = version
             self.helperReady = (version ?? 0) >= StaminaHelperConstants.helperVersion
@@ -100,6 +104,8 @@ final class ChargeModule: ObservableObject {
             self.helperMessage = nil
             if !self.leaseActive {
                 self.acquireChargeLease()
+            } else if !self.bandConfigured {
+                self.configureBandThenEvaluate()
             } else {
                 self.evaluate()
             }
@@ -116,10 +122,32 @@ final class ChargeModule: ObservableObject {
             if ok {
                 self.allowed = true
                 self.status = .starting
-                self.evaluate()
+                self.bandConfigured = false
+                self.configureBandThenEvaluate()
             } else {
                 self.status = .needsHelper
                 self.helperMessage = "Could not acquire charge lease."
+            }
+        }
+    }
+
+    /// Firmware-managed and legacy charging modes both need the current 85/80 band.
+    private func configureBandThenEvaluate() {
+        guard enabled, helperReady, leaseActive, !configureInFlight else { return }
+        configureInFlight = true
+        let stop = stopPercent
+        let resume = resumePercent
+        helper.configureChargeBand(stopPercent: stop, resumePercent: resume) { [weak self] ok in
+            guard let self = self else { return }
+            self.configureInFlight = false
+            if ok {
+                self.bandConfigured = true
+                self.helperMessage = nil
+                self.evaluate()
+            } else {
+                self.bandConfigured = false
+                self.helperMessage = "Charge helper did not accept the band — reinstall helper v2."
+                self.status = .needsHelper
             }
         }
     }
@@ -143,7 +171,7 @@ final class ChargeModule: ObservableObject {
     private func evaluate() {
         guard enabled else { status = .off; return }
         guard helperReady, leaseActive else { status = .needsHelper; return }
-        guard !setInFlight else { return }
+        guard !setInFlight, !configureInFlight else { return }
 
         updateBattery()
         let onBattery = isOnBattery
@@ -189,6 +217,10 @@ final class ChargeModule: ObservableObject {
                 self.helperMessage = nil
             } else {
                 self.helperMessage = message.isEmpty ? "SMC charging write failed." : message
+                if message.lowercased().contains("unsupported") {
+                    self.status = .unsupported
+                    return
+                }
             }
             self.updateStatus()
         }
@@ -204,6 +236,7 @@ final class ChargeModule: ObservableObject {
     private func handleInvalidated() {
         helperReady = false
         leaseActive = false
+        bandConfigured = false
         status = .needsHelper
         helperMessage = "Helper connection lost — retrying."
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
@@ -226,6 +259,7 @@ final class ChargeModule: ObservableObject {
                 helper.releaseChargeLease { _ in }
             }
             allowed = true
+            bandConfigured = false
             helperMessage = nil
         }
     }
@@ -238,14 +272,16 @@ final class ChargeModule: ObservableObject {
             resumePercent = clamped - 5
             defaults.set(resumePercent, forKey: Keys.resumePercent)
         }
-        evaluate()
+        bandConfigured = false
+        if enabled && helperReady && leaseActive { configureBandThenEvaluate() } else { refreshNow() }
     }
 
     func setResumePercent(_ value: Int) {
         let clamped = min(stopPercent - 5, max(40, value))
         resumePercent = clamped
         defaults.set(clamped, forKey: Keys.resumePercent)
-        evaluate()
+        bandConfigured = false
+        if enabled && helperReady && leaseActive { configureBandThenEvaluate() } else { refreshNow() }
     }
 
     var statusTitle: String {
@@ -269,7 +305,7 @@ final class ChargeModule: ObservableObject {
         case .charging: return "Charges until \(stopPercent)%, then pauses."
         case .holding: return "Charging paused; resumes below \(resumePercent)%."
         case .needsHelper: return helperMessage ?? "Reinstall the helper to enable the charge limit."
-        case .unsupported: return "CH0B is not available on this Mac."
+        case .unsupported: return "This Mac exposes no supported charging keys (bfF0/CHTE/CH0B)."
         case .error(let message): return message
         }
     }

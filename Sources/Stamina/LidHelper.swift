@@ -19,6 +19,7 @@ enum StaminaHelperConstants {
     func releaseLease(withReply reply: @escaping (Bool) -> Void)
     func acquireChargeLease(withReply reply: @escaping (Bool) -> Void)
     func releaseChargeLease(withReply reply: @escaping (Bool) -> Void)
+    func configureChargeBand(stopPercent: Int, resumePercent: Int, withReply reply: @escaping (Bool) -> Void)
     func setChargingAllowed(_ allowed: Bool, withReply reply: @escaping (Bool, String) -> Void)
     func readChargingInhibited(withReply reply: @escaping (Bool, String) -> Void)
     func readFans(withReply reply: @escaping (String) -> Void)
@@ -96,11 +97,16 @@ class HelperClient: LidAwakeControlling {
     // MARK: - Helper version / update detection
 
     func version(completion: @escaping (Int?) -> Void) {
-        guard let proxy = proxy(errorHandler: { completion(nil) }) else {
+        guard let proxy = proxy(errorHandler: { DebugLog.write("helper version error"); completion(nil) }) else {
+            DebugLog.write("helper version no proxy")
             DispatchQueue.main.async { completion(nil) }
             return
         }
-        proxy.version { value in DispatchQueue.main.async { completion(value) } }
+        DebugLog.write("calling helper version")
+        proxy.version { value in
+            DebugLog.write("helper version reply \(value)")
+            DispatchQueue.main.async { completion(value) }
+        }
     }
 
     // MARK: - Charge lease / control
@@ -111,6 +117,16 @@ class HelperClient: LidAwakeControlling {
 
     func releaseChargeLease(completion: @escaping (Bool) -> Void) {
         invokeBool({ proxy, reply in proxy.releaseChargeLease(withReply: reply) }, completion: completion)
+    }
+
+    func configureChargeBand(stopPercent: Int, resumePercent: Int, completion: @escaping (Bool) -> Void) {
+        guard let proxy = proxy(errorHandler: { DispatchQueue.main.async { completion(false) } }) else {
+            DispatchQueue.main.async { completion(false) }
+            return
+        }
+        proxy.configureChargeBand(stopPercent: stopPercent, resumePercent: resumePercent) { ok in
+            DispatchQueue.main.async { completion(ok) }
+        }
     }
 
     func setChargingAllowed(_ allowed: Bool, completion: @escaping (Bool, String) -> Void) {

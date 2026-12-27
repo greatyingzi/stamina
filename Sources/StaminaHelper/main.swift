@@ -5,20 +5,80 @@ if CommandLine.arguments.contains("--smc-probe") {
     let smc = SMCClient()
     print("AppleSMC open:", smc != nil)
     if let smc {
-        for key in ["CH0B", "CH0C", "FNum", "F0Md", "F0Tg", "F0Ac", "F0Mn", "F0Mx"] {
+        for key in ["CH0B", "CH0C", "CHTE", "CHIE", "bfF0", "bfD0", "bfE0", "FNum", "F0Md", "F0Tg", "F0Ac", "F0Mn", "F0Mx"] {
             if let info = smc.keyInfo(key) {
-                print("key \(key): size=\(info.size) type=[\(info.type)]")
+                print("key \(key): size=\(info.size) type=[\(info.type)] keyInfoResult=\(smc.debugKeyInfo(key)?.result ?? 255)")
             } else {
                 print("key \(key): keyInfo failed")
             }
-            if let value = smc.read(key, explicitSize: key.hasPrefix("CH0") ? 1 : nil) {
+            if key.hasPrefix("CH0") || key == "CHTE" {
+                for size in [1, 4] {
+                    if let value = smc.debugReadResult(key, explicitSize: size) {
+                        let hex = value.bytes.map { String(format: "%02x", $0) }.joined(separator: " ")
+                        print("  size \(size): result=\(value.result) status=\(value.status) bytes=\(hex)")
+                    }
+                }
+            } else if let value = smc.read(key, explicitSize: nil) {
                 print("  bytes: \(value.bytes.map { String(format: "%02x", $0) }.joined(separator: " "))")
             }
         }
         let charge = ChargePolicy(smc: smc)
         print("charge readInhibited:", charge.readInhibited())
         let fans = FanPolicy(smc: smc)
+        let (fanRecords, fanError) = fans.readFans()
+        print("fans error:", fanError ?? "nil", "count:", fanRecords?.count ?? -1)
         print("fans json:", fans.readFansJSON())
+    }
+    exit(0)
+}
+
+if CommandLine.arguments.contains("--smc-keys") {
+    let smc = SMCClient()
+    guard let smc else { print("AppleSMC unavailable"); exit(1) }
+    guard let count = smc.keyCount() else { print("#KEY count failed"); exit(1) }
+    print("SMC key count:", count)
+    var found = 0
+    for index in 0..<count {
+        guard let item = smc.keyAtIndex(index), item.result == 0 else { continue }
+        let key = item.key
+        let interesting = key.hasPrefix("CH") || key.hasPrefix("B") || key.contains("BAT") || key.contains("CHG")
+        if interesting {
+            found += 1
+            if let info = smc.keyInfo(key) {
+                print("index \(index): key=\(key) size=\(info.size) type=[\(info.type)] infoResult=\(smc.debugKeyInfo(key)?.result ?? 255)")
+            } else {
+                print("index \(index): key=\(key) (keyInfo failed)")
+            }
+        }
+    }
+    print("matched keys:", found)
+    exit(0)
+}
+
+if CommandLine.arguments.contains("--smc-write-test") {
+    let smc = SMCClient()
+    print("AppleSMC open:", smc != nil)
+    if let smc {
+        func dump(_ label: String) {
+            for size in [1, 4] {
+                if let v = smc.debugReadResult("CH0B", explicitSize: size) {
+                    print("\(label) read size \(size): result=\(v.result) status=\(v.status) bytes=\(v.bytes.map { String(format: "%02x", $0) }.joined(separator: " "))")
+                }
+            }
+        }
+        dump("initial")
+        let w1 = smc.debugWriteResult("CH0B", bytes: [0x02], explicitSize: 1)
+        print("write 02 size1: result=\(w1?.result ?? 255) status=\(w1?.status ?? 255)")
+        sleep(1)
+        dump("after write02 size1")
+        let w2 = smc.debugWriteResult("CH0B", bytes: [0x01], explicitSize: 1)
+        print("write 01 size1: result=\(w2?.result ?? 255) status=\(w2?.status ?? 255)")
+        sleep(1)
+        dump("after write01 size1")
+        let w3 = smc.debugWriteResult("CH0B", bytes: [0x00], explicitSize: 1)
+        print("write 00 size1: result=\(w3?.result ?? 255) status=\(w3?.status ?? 255)")
+        sleep(1)
+        dump("after write00 size1")
     }
     exit(0)
 }
@@ -53,6 +113,10 @@ final class HelperConnection: NSObject, StaminaHelperProtocol {
 
     func releaseChargeLease(withReply reply: @escaping (Bool) -> Void) {
         service.removeChargeLease(leaseID, reply: reply)
+    }
+
+    func configureChargeBand(stopPercent: Int, resumePercent: Int, withReply reply: @escaping (Bool) -> Void) {
+        service.configureChargeBand(leaseID, stopPercent: stopPercent, resumePercent: resumePercent, reply: reply)
     }
 
     func setChargingAllowed(_ allowed: Bool, withReply reply: @escaping (Bool, String) -> Void) {
@@ -107,6 +171,7 @@ final class HelperService {
             NSLog("StaminaHelper: restored pending fan manual state")
         }
         if smc == nil { NSLog("StaminaHelper: AppleSMC unavailable") }
+        NSLog("StaminaHelper: charge control mode = %@", chargePolicy.controlLabel)
     }
 
     private func withQueue(_ block: @escaping () -> Void) {
@@ -159,6 +224,18 @@ final class HelperService {
         }
     }
 
+    func configureChargeBand(_ id: UUID, stopPercent: Int, resumePercent: Int, reply: @escaping (Bool) -> Void) {
+        withQueue {
+            guard self.chargeLeases.contains(id) else {
+                reply(false)
+                return
+            }
+            let ok = self.chargePolicy.configure(stopPercent: stopPercent, resumePercent: resumePercent)
+            NSLog("StaminaHelper: configureChargeBand(stop=%d, resume=%d) -> %@", stopPercent, resumePercent, ok ? "ok" : "rejected")
+            reply(ok)
+        }
+    }
+
     func setChargingAllowed(_ id: UUID, allowed: Bool, reply: @escaping (Bool, String) -> Void) {
         withQueue {
             guard self.chargeLeases.contains(id) else {
@@ -166,7 +243,7 @@ final class HelperService {
                 return
             }
             let result = self.chargePolicy.setAllowed(allowed)
-            NSLog("StaminaHelper: setChargingAllowed(%@) -> %@ %@", allowed ? "allow" : "inhibit", result.0 ? "ok" : "failed", result.1)
+            NSLog("StaminaHelper: setChargingAllowed(%@) [%@] -> %@ %@", allowed ? "allow" : "inhibit", self.chargePolicy.controlLabel, result.0 ? "ok" : "failed", result.1)
             reply(result.0, result.1)
         }
     }

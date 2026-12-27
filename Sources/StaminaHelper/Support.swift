@@ -21,6 +21,7 @@ enum StaminaHelperConstants {
     func releaseLease(withReply reply: @escaping (Bool) -> Void)
     func acquireChargeLease(withReply reply: @escaping (Bool) -> Void)
     func releaseChargeLease(withReply reply: @escaping (Bool) -> Void)
+    func configureChargeBand(stopPercent: Int, resumePercent: Int, withReply reply: @escaping (Bool) -> Void)
     func setChargingAllowed(_ allowed: Bool, withReply reply: @escaping (Bool, String) -> Void)
     func readChargingInhibited(withReply reply: @escaping (Bool, String) -> Void)
     func readFans(withReply reply: @escaping (String) -> Void)

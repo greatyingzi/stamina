@@ -3,6 +3,8 @@
 > 状态：**R3 草稿，待确认**。只做调研 + 设计，尚未改代码。
 > 日期：2026-12-27
 > **更新（按用户确认）**：默认 stop **85%** / resume **80%**；每个模块只做核心功能；并入统一应用框架（见 [design-r4-unified-app.md](design-r4-unified-app.md)）；设置 UI 位置由独立 tab 改为统一应用的 Settings 侧栏。
+>
+> **实现补充（2026-12-27，Tahoe 固件）**：下文关于 CH0B/CH0C 的调研假设在这台机器上不成立：枚举 SMC 键后没有 CH0B、CH0C、CHTE（keyInfo result=132），但有 **bfF0 / bfD0 / bfE0**（固件托管充电上限，macOS 26/27-era 固件）。实现改为按 SMC 键存在性自动选择：bfF0/bfD0/bfE0 → firmware-managed（upper=85 / lower=80，激活 0x02，写入顺序 00 → upper → lower → 02）；否则 CHTE（Tahoe）；否则 CH0B/CH0C（经典）。详见 architecture-v0.2.md 与 README。
 
 ## 0. 目的
 

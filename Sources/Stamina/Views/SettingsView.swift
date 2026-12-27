@@ -343,7 +343,7 @@ struct FanSettingsPage: View {
                         HStack {
                             Text("Fan \(fan.index + 1)")
                             Spacer()
-                            Text("\(Int(fan.current)) rpm · \(fan.forced ? "Manual" : "Auto")")
+                            Text("\(Int(fan.current)) rpm · \((model.mode == .manual || fan.forced) ? "Manual" : "Auto")")
                                 .monospacedDigit()
                                 .foregroundStyle(.secondary)
                         }

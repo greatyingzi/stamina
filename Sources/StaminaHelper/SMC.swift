@@ -52,7 +52,7 @@ final class SMCClient {
 
     // MARK: - SMC calls
 
-    private func call(_ input: [UInt8]) -> [UInt8]? {
+    private func callRaw(_ input: [UInt8]) -> (output: [UInt8], result: UInt8, status: UInt8)? {
         var output = [UInt8](repeating: 0, count: 80)
         var outSize = 80
         let kr = input.withUnsafeBytes { inPtr in
@@ -61,7 +61,67 @@ final class SMCClient {
             }
         }
         guard kr == KERN_SUCCESS else { return nil }
-        return output
+        return (output, output[40], output[41])
+    }
+
+    private func call(_ input: [UInt8]) -> [UInt8]? {
+        return callRaw(input)?.output
+    }
+
+    /// Diagnostics: result/status + bytes for a read, without changing normal read behavior.
+    func debugReadResult(_ key: String, explicitSize: Int?) -> (result: UInt8, status: UInt8, bytes: [UInt8])? {
+        guard let code = SMCClient.keyCode(key) else { return nil }
+        let info = keyInfo(key) ?? (size: 0, type: "")
+        let size = explicitSize ?? info.size
+        guard size > 0, size <= 32 else { return nil }
+        var input = [UInt8](repeating: 0, count: 80)
+        SMCClient.writeUInt32(&input, offset: 0, value: code)
+        SMCClient.writeUInt32(&input, offset: 28, value: UInt32(size))
+        input[42] = 5
+        guard let raw = callRaw(input) else { return nil }
+        return (raw.result, raw.status, Array(raw.output[48..<(48 + size)]))
+    }
+
+    /// Diagnostics: result/status for a write.
+    func debugWriteResult(_ key: String, bytes: [UInt8], explicitSize: Int?) -> (result: UInt8, status: UInt8)? {
+        guard let code = SMCClient.keyCode(key) else { return nil }
+        let info = keyInfo(key) ?? (size: 0, type: "")
+        let size = explicitSize ?? (info.size > 0 ? info.size : bytes.count)
+        guard size > 0, size <= 32, bytes.count == size else { return nil }
+        var input = [UInt8](repeating: 0, count: 80)
+        SMCClient.writeUInt32(&input, offset: 0, value: code)
+        SMCClient.writeUInt32(&input, offset: 28, value: UInt32(size))
+        input[42] = 6
+        for i in 0..<size { input[48 + i] = bytes[i] }
+        guard let raw = callRaw(input) else { return nil }
+        return (raw.result, raw.status)
+    }
+
+    /// Diagnostics: SMC key count (#KEY, big-endian UInt32).
+    func keyCount() -> Int? {
+        guard let value = debugReadResult("#KEY", explicitSize: 4), value.result == 0 else { return nil }
+        var count: UInt32 = 0
+        for b in value.bytes { count = (count << 8) | UInt32(b) }
+        return Int(count)
+    }
+
+    /// Diagnostics: enumerate the SMC key table by index.
+    func keyAtIndex(_ index: Int) -> (key: String, result: UInt8, status: UInt8)? {
+        var input = [UInt8](repeating: 0, count: 80)
+        SMCClient.writeUInt32(&input, offset: 44, value: UInt32(index))
+        input[42] = 8
+        guard let raw = callRaw(input) else { return nil }
+        return (SMCClient.fourChar(SMCClient.readUInt32(raw.output, offset: 0)), raw.result, raw.status)
+    }
+
+    /// Diagnostics: result/status for keyInfo.
+    func debugKeyInfo(_ key: String) -> (result: UInt8, status: UInt8)? {
+        guard let code = SMCClient.keyCode(key) else { return nil }
+        var input = [UInt8](repeating: 0, count: 80)
+        SMCClient.writeUInt32(&input, offset: 0, value: code)
+        input[42] = 9
+        guard let raw = callRaw(input) else { return nil }
+        return (raw.result, raw.status)
     }
 
     func keyInfo(_ key: String) -> (size: Int, type: String)? {
@@ -85,8 +145,8 @@ final class SMCClient {
         SMCClient.writeUInt32(&input, offset: 0, value: code)
         SMCClient.writeUInt32(&input, offset: 28, value: UInt32(size))
         input[42] = 5
-        guard let out = call(input) else { return nil }
-        let bytes = Array(out[48..<(48 + size)])
+        guard let raw = callRaw(input), raw.result == 0 else { return nil }
+        let bytes = Array(raw.output[48..<(48 + size)])
         return (size, info.type, bytes)
     }
 
@@ -100,7 +160,13 @@ final class SMCClient {
         SMCClient.writeUInt32(&input, offset: 28, value: UInt32(size))
         input[42] = 6
         for i in 0..<size { input[48 + i] = bytes[i] }
-        return call(input) != nil
+        guard let raw = callRaw(input) else { return false }
+        return raw.result == 0
+    }
+
+    /// True only when SMC key-info succeeds (SMC result 0); missing battery keys often return 132.
+    func hasKey(_ key: String) -> Bool {
+        return debugKeyInfo(key)?.result == 0
     }
 
     func readByte(_ key: String, explicitSize: Int? = nil) -> UInt8? {

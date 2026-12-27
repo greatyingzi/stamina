@@ -71,8 +71,10 @@ final class FanModule: ObservableObject {
         if !helperReady {
             guard !checkInFlight else { return }
             checkInFlight = true
+            DebugLog.write("Fan requesting helper version")
             helper.version { [weak self] version in
                 guard let self = self else { return }
+                DebugLog.write("Fan version callback=\(version ?? -1)")
                 self.checkInFlight = false
                 self.helperVersion = version
                 self.helperReady = (version ?? 0) >= StaminaHelperConstants.helperVersion
@@ -100,8 +102,10 @@ final class FanModule: ObservableObject {
             }
             self.fans = decoded
             self.lastUpdated = Date()
-            if !self.busy {
-                self.mode = decoded.contains(where: { $0.forced }) ? .manual : .auto
+            // FnMd readback can stay 0 on some Apple Silicon firmware even after a
+            // successful manual target write; keep our last verified command state.
+            if !self.busy && self.mode == .manual && !decoded.isEmpty && !decoded.contains(where: { $0.forced || $0.target > 1 }) {
+                self.mode = .auto
             }
             if Double(self.targetRPM) < self.minAllRPM { self.targetRPM = Int(self.minAllRPM) }
             if Double(self.targetRPM) > self.maxAllRPM { self.targetRPM = Int(self.maxAllRPM) }
@@ -179,6 +183,6 @@ final class FanModule: ObservableObject {
     var statusText: String {
         if !helperReady { return helperMessage ?? "Helper v2 not available" }
         if fans.isEmpty { return "Reading fans…" }
-        return fans.map { "Fan \($0.index + 1): \(Int($0.current)) rpm · \($0.forced ? "Manual" : "Auto")" }.joined(separator: "  ·  ")
+        return fans.map { "Fan \($0.index + 1): \(Int($0.current)) rpm · \(($0.forced || mode == .manual) ? "Manual" : "Auto")" }.joined(separator: "  ·  ")
     }
 }

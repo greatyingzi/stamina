@@ -76,7 +76,7 @@ if let index = arguments.firstIndex(of: "--render-preview") {
     RunLoop.main.run()
 }
 
-Task { @MainActor in
+MainActor.assumeIsolated {
     let others = NSRunningApplication.runningApplications(withBundleIdentifier: StaminaConstants.bundleIdentifier)
         .filter { $0.processIdentifier != getpid() }
     if !others.isEmpty {

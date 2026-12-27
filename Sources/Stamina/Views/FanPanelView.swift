@@ -55,7 +55,7 @@ struct FanPanelView: View {
                         VStack(alignment: .leading, spacing: 1) {
                             Text("Fan \(fan.index + 1)")
                                 .font(.system(size: 13, weight: .medium))
-                            Text("\(Int(fan.current)) rpm · \(fan.forced ? "Manual" : "Auto")")
+                            Text("\(Int(fan.current)) rpm · \((model.mode == .manual || fan.forced) ? "Manual" : "Auto")")
                                 .font(.system(size: 11))
                                 .foregroundStyle(.secondary)
                         }
