@@ -156,6 +156,10 @@ final class FanModule: ObservableObject {
 
     private func handleInvalidated() {
         helperReady = false
+        checkInFlight = false
+        refreshInFlight = false
+        setInFlight = false
+        busy = false
         helperMessage = "Helper connection lost — retrying."
         fans = []
         mode = .auto

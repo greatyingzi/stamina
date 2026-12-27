@@ -71,6 +71,12 @@ More SwiftUI renders: [Awake idle](docs/app-preview-v2/popover-awake-idle.png) �
 | Charging: Resume charging below | 80% |
 | Fans | Auto (system control) |
 
+## Size & footprint
+
+- Release zip: ~1.4 MB. Installed app: ~2.6 MB (main binary 1.4 MB, shared helper 216 KB).
+- No third-party runtime dependencies, no network access, no telemetry.
+- Idle CPU 0.0%; RSS typically ~31-46 MB for the SwiftUI app and ~9-12 MB cold for the helper.
+
 ## Requirements
 
 - macOS 13 Ventura or newer (built/tested on macOS 26.7.5, Apple silicon).
@@ -136,18 +142,18 @@ rm -rf /Applications/Stamina.app
 
 ## How it works
 
-- **Avail/Charging/Fans modules** are compile-time modules registered in ModuleRegistry (ModuleID: awake, charging, fans); the shell (AppShell) owns one HelperClient and the three @MainActor module models. Adding a module = new model + panel/settings views + registry entry.
+- **Awake/Charging/Fans modules** are compile-time modules registered in ModuleRegistry (ModuleID: awake, charging, fans); the shell (AppShell) owns one HelperClient and the three @MainActor module models. Adding a module = new model + panel/settings views + registry entry.
 - **DecafHelper → StaminaHelper**: one root LaunchDaemon at /Library/LaunchDaemons/com.greatyingzi.stamina.helper.plist, Mach service com.greatyingzi.stamina.helper. The XPC protocol has a version method (wire version 3) and capabilities; older helpers (v1, or the first wire-2 build without configureChargeBand) still satisfy Awake but Charging/Fans show “Helper update needed” until updated.
-- **Lid**: Awake holds an IOPM assertion for idle sleep + PreventSystemSleep (AC fallback) + pmset disablesleep via a lid lease. Lid helper journal: /Library/Application Support/Stamina/lid-awake.pending.
+- **Lid**: Awake holds an IOPM assertion for idle sleep + PreventSystemSleep (AC fallback) + pmset disablesleep via a lid lease. The helper re-runs pmset -a disablesleep 1 on every lid-lease acquire, so another process clearing SleepDisabled (observed: UURemote) cannot leave a held lease unprotected. Lid helper journal: /Library/Application Support/Stamina/lid-awake.pending.
 - **Charging**: module reads battery every 15s; AC + enabled → hysteresis decision (allow below resume; inhibit at/above stop; keep state in between). It sends stop/resume to the helper (configureChargeBand). Helper activates the firmware band bfF0=02 + bfD0=upper + bfE0=lower (write order: deactivate, upper, lower, activate) on firmware-managed Macs, or writes CHTE/CH0B in older modes, and verifies readback. Journal: /Library/Application Support/Stamina/charge-limit.pending; restored on helper start / connection loss / quit.
 - **Fans**: helper reads FNum, F0Ac/F0Mn/F0Mx/F0Tg/F0Md; manual = FnMd 1 + FnTg float LE target, clamped per fan; auto = FnMd 0; readback verified. Journal: /Library/Application Support/Stamina/fan-manual.pending; helper start / connection loss / quit → Auto.
 - **Fail-safe**: lid → allow sleep, charging → allow, fans → Auto when the app quits/crashes or the helper connection is lost. Quitting the app restores the harmless defaults.
+- **Helper restart / reconnect**: helper startup restores pending lid/charge/fan journals to harmless defaults; the app's 15s Awake/Charging timers re-assert the lid lease, band and desired charge state (stamina://refresh does it immediately), while Fans stay Auto. Live-verified with launchctl kickstart -k twice, including timer-only recovery with no manual refresh.
 - **SMC client**: a small Swift AppleSMC IOKit layer in StaminaHelper (ported from macfan-rs). Every read/write checks the SMC result field (not just kern_return). Charge control auto-detects: bfF0/bfD0/bfE0 firmware-managed (bfD0/bfE0 are ui32 percentages stored little-endian), CHTE 4-byte Tahoe, or CH0B/CH0C 1-byte classic. Fan keys use flt/ui8.
 
 ## Limitations (v0.2.0)
 
-- Physical lid-close behaviour on this Mac still awaits a real lid-close test; the helper sets SleepDisabled=1 while a lid-protected session is active.
-- Helper restart live test requires root (pending journals are covered by self-tests; the live test on v0.1.1 could not kickstart the root service).
+- Physical lid-close behavior has not been exercised by physically closing the lid; helper pmset control is covered by the live lease tests above.
 - Low-battery auto-stop and timed expiry are covered by code/self-tests, not real power-loss/time-lapse tests yet.
 - While the helper holds SleepDisabled=1, the Apple menu's Sleep is blocked; stop the Awake session to sleep.
 - AlDente must not run as a second charge controller; the UI warns when it is running. On this Tahoe Mac AlDente's CH0B was missing, so it was not limiting charge, but it was quit and removed from login for v0.2.

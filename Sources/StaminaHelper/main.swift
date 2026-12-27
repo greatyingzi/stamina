@@ -211,9 +211,10 @@ final class HelperService {
 
     func addLidLease(_ id: UUID, reply: @escaping (Bool) -> Void) {
         withQueue {
-            let wasEmpty = self.lidLeases.isEmpty
             self.lidLeases.insert(id)
-            let ok = wasEmpty ? self.lidPolicy.enable() : true
+            // Always re-assert pmset disablesleep: another process (e.g. a remote-desktop
+            // helper) can clear SleepDisabled while our lease is still held.
+            let ok = self.lidPolicy.enable()
             if !ok { self.lidLeases.remove(id) }
             NSLog("StaminaHelper: lid acquire %@ -> %@ (leases=%d)", id.uuidString, ok ? "ok" : "failed", self.lidLeases.count)
             reply(ok)

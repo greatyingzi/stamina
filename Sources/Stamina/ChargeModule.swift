@@ -102,24 +102,26 @@ final class ChargeModule: ObservableObject {
             self.helperMessage = nil
             if !self.leaseActive {
                 self.acquireChargeLease()
-            } else if !self.bandConfigured {
-                self.configureBandThenEvaluate()
             } else {
-                self.evaluate()
+                // Re-assert lease + band: a restarted helper has empty lease sets even if
+                // the client NSXPCConnection object survives.
+                self.acquireChargeLease(reassert: true)
             }
         }
     }
 
-    private func acquireChargeLease() {
-        guard enabled, helperReady, !leaseActive, !leaseInFlight else { return }
+    private func acquireChargeLease(reassert: Bool = false) {
+        guard enabled, helperReady, !leaseInFlight, (reassert || !leaseActive) else { return }
         leaseInFlight = true
         helper.acquireChargeLease { [weak self] ok in
             guard let self = self else { return }
             self.leaseInFlight = false
             self.leaseActive = ok
             if ok {
-                self.allowed = true
-                self.status = .starting
+                if !reassert {
+                    self.allowed = true
+                    self.status = .starting
+                }
                 self.bandConfigured = false
                 self.configureBandThenEvaluate()
             } else {
@@ -193,9 +195,9 @@ final class ChargeModule: ObservableObject {
         }
 
         let desired = ChargeModule.nextAllowed(currentAllowed: allowed, percent: percent, stop: stopPercent, resume: resumePercent)
-        if desired != allowed {
-            requestAllowed(desired)
-        }
+        // Re-assert even when local state already matches: after a silent helper restart
+        // the firmware limit may be inactive while our cached `allowed == false`.
+        requestAllowed(desired)
         updateStatus()
     }
 
@@ -235,6 +237,11 @@ final class ChargeModule: ObservableObject {
         helperReady = false
         leaseActive = false
         bandConfigured = false
+        // XPC callbacks in flight at invalidation may never fire; clear gates so timers can retry.
+        checkInFlight = false
+        leaseInFlight = false
+        setInFlight = false
+        configureInFlight = false
         status = .needsHelper
         helperMessage = "Helper connection lost — retrying."
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in

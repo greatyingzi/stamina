@@ -32,15 +32,22 @@ Then approve the one-time helper install (Settings → General → Install helpe
 sudo /Applications/Stamina.app/Contents/Resources/install-helper.sh
 ~~~
 
-## Verification
+## Verification (live on this Mac, macOS 26.7.5, M1 Pro)
 
-- swift build passes; --selftest passes (Awake assertions/defaults, lid journal, charge hysteresis, charge/fan defaults with preview helper).
-- SMC probe verified key presence and results on this Mac (bfF0/bfD0/bfE0; CH0B/CHTE missing).
-- Live helper v2 tests will be listed here before the release is published: charging 85/80 readback, fan manual/auto readback, fail-safe on quit/crash.
+- swift build passes; --selftest passes (Awake assertions/defaults, lid journal, charge hysteresis, charge/fan defaults).
+- SMC discovery: CH0B, CH0C and CHTE all return keyInfo result 132 (not found); 2181 keys enumerated; bfF0/bfD0/bfE0 and CHIE present. Every SMC call checks its result field. Normal-user bf writes return result 255 (not privileged).
+- Charging (firmware-managed): at 100% on AC, the helper wrote bfF0=02, bfD0=85 (55 00 00 00), bfE0=80 (50 00 00 00), readback succeeded, readInhibited=true, charge-limit.pending present. Charge limit off -> bfF0=00, readback 00, pending removed; on again -> bfF0=02. Changing the band while holding at 80/75 rewrote bfD0=80 (50 00 00 00), bfE0=75 (4b 00 00 00); restored 85/80. Helper restart restored the pending charge limit to allowed (bfF0=00), then the app timer/refresh re-inhibited with bfF0=02.
+- Fans: manual target 3000 rpm -> helper setFanMode ok; both fans reported target=3000/forced=true, current ramped to ~3000 rpm, macfan status showed forced; fan-manual.pending present. Auto -> target=0/forced=false/current=0, pending removed, macfan status auto. A fan index-lookup bug (comparing F0 with 0) and a target readback lag were found and fixed; manual/Auto then passed.
+- Lid/Awake: with the lid lease active pmset SleepDisabled=1 and lid-awake.pending present. Observed UURemote clearing SleepDisabled while the lease was held; helper now re-asserts pmset disablesleep 1 on every acquire; verified SleepDisabled=1 on subsequent refreshes/timers.
+- Fail-safe: kill -9 Stamina -> helper invalidated lid/charge/fan -> SleepDisabled=0, bfF0=00, readInhibited=false, fans target=0/forced=false, all pending journals removed. Relaunch -> auto-start session -> lid lease active, charge inhibited (bfF0=02), fans Auto.
+- Helper restart: launchctl kickstart -k twice. Helper logged restored pending lid/charge/fan, bfF0=00, fans auto, SleepDisabled=0. With the new in-flight-gate reset + 15s reassertion, the app regained the lid lease and charge inhibit on the next timer (second test, no manual refresh) or immediately on stamina://refresh (first test). No app restart required.
+- Migration: new com.greatyingzi.stamina.login LaunchAgent; old decaf login agent removed; old Decaf.app and old helper removed; Awake prefs migrated; new helper installer removes legacy daemon/journal. AlDente was quit and its login item removed; its helper (started for a side test) was killed; stale admin prompt/SecurityAgent killed.
+- Asset SHA-256: 53a5985766bfb628ff0cb7e52c092b9191facc383948e44586a3737115213b15
 
 ## Known limitations
 
-- Physical lid-close behavior and low-battery/timed-expiry live tests remain unverified; helper-restart live test requires root.
+- Physical lid-close behavior has not been exercised by physically closing the lid; pmset lid protection is live-verified through the helper lease API.
+- Low-battery auto-stop and timed-expiry live tests remain unverified (covered by self-tests/code).
 - AlDente must not run as a second charge controller; on this firmware its CH0B key is absent.
 - Firmware-managed bfF0 mode may use battery power above the upper limit (Apple behavior); percentage can therefore fall.
 - No Developer ID/notarisation, auto-update, schedules, notifications or localisation. macOS 13+.

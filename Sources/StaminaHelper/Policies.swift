@@ -58,8 +58,20 @@ final class ChargePolicy {
         let stop = min(95, max(50, stopPercent))
         let resume = min(stop - 5, max(40, resumePercent))
         guard resume < stop else { return false }
+        let oldStop = self.stopPercent
+        let oldResume = self.resumePercent
         self.stopPercent = stop
         self.resumePercent = resume
+        // A firmware-managed limit keeps its own upper/lower keys; changing the band
+        // while inhibited must rewrite bfD0/bfE0 (applyFirmware compares and repairs).
+        if mode == .firmware, let smc = smc, smc.readByte("bfF0", explicitSize: 1) == 0x02 {
+            let result = applyFirmware(smc: smc, allowed: false)
+            if !result.0 {
+                self.stopPercent = oldStop
+                self.resumePercent = oldResume
+                return false
+            }
+        }
         return true
     }
 
@@ -334,14 +346,15 @@ final class FanPolicy {
 
         // Accept target readback; FnMd readback differs on some Apple Silicon firmware
         // (target + current speed is the observable proof that the SMC accepted it).
-        for _ in 0..<15 {
+        // Target readback can lag the write by 2-3s on this Tahoe firmware.
+        for _ in 0..<40 {
             let (afterOpt, _) = readFans()
             if let after = afterOpt, after.count == expected.count {
                 var ok = true
                 for pair in expected {
                     let c = pair.0
                     let wanted = pair.1
-                    let fan = after.first(where: { item in "F\(FanPolicy.fanChars[item.index])" == c })
+                    let fan = after.first(where: { item in String(FanPolicy.fanChars[item.index]) == c })
                     if fan == nil || abs(fan!.target - wanted) > 2.0 {
                         ok = false
                         break

@@ -180,9 +180,11 @@ final class AwakeModule: ObservableObject {
             if !isActive { return }
         }
 
-        if keepAwakeWithLidClosed && !lidLeaseActive && now.timeIntervalSince(lastLidCheck) >= 15 {
+        if keepAwakeWithLidClosed && now.timeIntervalSince(lastLidCheck) >= 15 {
             lastLidCheck = now
-            acquireLidLeaseIfNeeded()
+            // Re-assert the lease: a helper restart can silently lose its in-memory lease set
+            // while the NSXPC connection object survives and reconnects on demand.
+            acquireLidLeaseIfNeeded(force: true)
         }
     }
 
@@ -195,8 +197,8 @@ final class AwakeModule: ObservableObject {
 
     // MARK: - Lid protection (privileged helper)
 
-    private func acquireLidLeaseIfNeeded() {
-        guard isActive, keepAwakeWithLidClosed, !lidLeaseActive else { return }
+    private func acquireLidLeaseIfNeeded(force: Bool = false) {
+        guard isActive, keepAwakeWithLidClosed, (force || !lidLeaseActive) else { return }
         lidController.acquire { [weak self] ok in
             guard let self = self else { return }
             if ok && self.isActive && self.keepAwakeWithLidClosed {
@@ -233,8 +235,8 @@ final class AwakeModule: ObservableObject {
                 if self.lidHelperMessage == "Lid helper is not running." {
                     self.lidHelperMessage = nil
                 }
-                if self.isActive && self.keepAwakeWithLidClosed && !self.lidLeaseActive {
-                    self.acquireLidLeaseIfNeeded()
+                if self.isActive && self.keepAwakeWithLidClosed {
+                    self.acquireLidLeaseIfNeeded(force: true)
                 }
             } else if self.lidHelperMessage == nil || self.lidHelperMessage == "Lid helper is not running." {
                 self.lidHelperMessage = "Lid helper is not running."
