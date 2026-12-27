@@ -48,6 +48,12 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
         popover.behavior = .transient
         popover.animates = true
         popover.contentSize = NSSize(width: StaminaLayout.popoverWidth, height: StaminaLayout.popoverHeight)
+        // The SwiftUI tree is created lazily on the first open and released when the
+        // popover closes, so an idle menu-bar app does not hold the whole panel in memory.
+    }
+
+    private func ensurePopoverContent() {
+        guard popover.contentViewController == nil else { return }
         popover.contentViewController = NSHostingController(
             rootView: PopoverRootView(
                 shell: shell,
@@ -56,6 +62,11 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
                 onQuit: { [weak self] in self?.quit() }
             )
         )
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        // NSHostingController owns the SwiftUI view tree; drop it until the next open.
+        popover.contentViewController = nil
     }
 
     private func observeModels() {
@@ -113,6 +124,7 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
             return
         }
         shell.refreshAll()
+        ensurePopoverContent()
         guard let button = statusItem.button else { return }
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         NSApp.activate(ignoringOtherApps: true)

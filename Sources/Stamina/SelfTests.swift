@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 
 final class SelfTestLidController: LidAwakeControlling {
@@ -154,3 +155,5 @@ enum SelfTests {
         return failures
     }
 }
+
+#endif

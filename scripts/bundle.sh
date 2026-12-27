@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VERSION="${VERSION:-0.2.1}"
+VERSION="${VERSION:-0.2.2}"
 APP_NAME="Stamina"
 DIST="dist"
 APP="$DIST/$APP_NAME.app"
@@ -16,6 +16,7 @@ cp .build/release/Stamina "$APP/Contents/MacOS/Stamina"
 cp .build/release/StaminaHelper "$APP/Contents/MacOS/StaminaHelper"
 cp resources/com.greatyingzi.stamina.helper.plist "$APP/Contents/Resources/"
 cp resources/install-helper.sh "$APP/Contents/Resources/install-helper.sh"
+strip -x "$APP/Contents/MacOS/Stamina" "$APP/Contents/MacOS/StaminaHelper" 2>/dev/null || true
 chmod +x "$APP/Contents/MacOS/Stamina" "$APP/Contents/MacOS/StaminaHelper" "$APP/Contents/Resources/install-helper.sh"
 
 if [ -f assets/AppIcon.icns ]; then

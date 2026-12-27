@@ -298,7 +298,7 @@ struct GeneralSettingsPage: View {
             SettingsGroup("At a glance") {
                 StaminaInfoRow(icon: "tag.fill", title: "Version", value: StaminaVersion.current)
                 StaminaInfoRow(icon: "square.stack.3d.up.fill", title: "Modules", value: "Awake · Charging · Fans")
-                StaminaInfoRow(icon: "internaldrive.fill", title: "Footprint", value: "1.9 MB zip · 3.1 MB app · 216 KB helper")
+                StaminaInfoRow(icon: "internaldrive.fill", title: "Footprint", value: "545 KB zip · 1.1 MB app · 154 KB helper")
                 StaminaInfoRow(icon: "wifi.slash", title: "Network", value: "None · no telemetry")
             }
         }
@@ -548,11 +548,11 @@ struct AboutSettingsPage: View {
                     .font(StaminaFonts.caption)
                     .foregroundStyle(Color.staminaTextMuted)
                 HStack(spacing: 8) {
-                    Text("1.9 MB zip").font(StaminaFonts.caption)
+                    Text("545 KB zip").font(StaminaFonts.caption)
                     Text("·").foregroundStyle(Color.staminaTextMuted)
-                    Text("3.1 MB app").font(StaminaFonts.caption)
+                    Text("1.1 MB app").font(StaminaFonts.caption)
                     Text("·").foregroundStyle(Color.staminaTextMuted)
-                    Text("216 KB helper").font(StaminaFonts.caption)
+                    Text("154 KB helper").font(StaminaFonts.caption)
                 }
                 .foregroundStyle(Color.staminaTextSecondary)
                 Button("Quit Stamina") { NSApp.terminate(nil) }

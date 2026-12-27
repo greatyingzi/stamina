@@ -64,3 +64,10 @@
 3. **Motion/focus:** switch/tab transitions exist, but keyboard focus rings and live hover states were not exercised in this static pass. No hover-only information is required by the layout.
 
 Feature logic was not changed in this UI pass; the v0.2.0 live charge/fan/lid/fail-safe/helper-restart evidence remains in [../architecture-v0.2.md](../architecture-v0.2.md).
+
+---
+
+## Addendum — v0.2.2 resource trim
+
+UI design unchanged; app icon flattened to a two-tone mark, preview/self-test code compiled debug-only, release binaries stripped, popover/settings trees created lazily and released on close. Result: zip 1.9 MB → 545 KB, app 3.1 MB → 1.1 MB, main binary 623 KB, helper 154 KB, icon 288 KB; idle app RSS measured 39.8 MB (own physical footprint 10.8 MB), helper 12.1 MB. Details: [../release-v0.2.2.md](../release-v0.2.2.md).
+

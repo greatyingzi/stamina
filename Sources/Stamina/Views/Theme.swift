@@ -130,7 +130,23 @@ struct StaminaLogo: View {
 struct StaminaAppIcon: View {
     var size: CGFloat = 1024
     var body: some View {
-        StaminaLogo(size: size, withShadow: false)
+        let radius = size * 0.27
+        ZStack {
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .fill(Color(red: 12.0 / 255.0, green: 42.0 / 255.0, blue: 32.0 / 255.0))
+            Circle()
+                .stroke(Color.white.opacity(0.10), lineWidth: size * 0.026)
+                .frame(width: size * 0.70, height: size * 0.70)
+            StaminaSRibbon()
+                .stroke(Color.staminaAccent, style: StrokeStyle(lineWidth: size * 0.155, lineCap: .round, lineJoin: .round))
+                .frame(width: size * 0.66, height: size * 0.66)
+        }
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.14), lineWidth: max(1, size * 0.018))
+        )
     }
 }
 

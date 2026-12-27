@@ -59,6 +59,7 @@ if arguments.contains("--diagnose") {
     RunLoop.main.run()
 }
 
+#if DEBUG
 if arguments.contains("--selftest") {
     Task { @MainActor in
         let failures = SelfTests.run()
@@ -84,6 +85,15 @@ if let index = arguments.firstIndex(of: "--render-preview") {
     }
     RunLoop.main.run()
 }
+
+#endif
+
+#if !DEBUG
+if arguments.contains("--selftest") || arguments.contains("--render-preview") || arguments.contains("--render-app-icon") {
+    print("Preview/self-test modes are available in debug builds only.")
+    exit(0)
+}
+#endif
 
 MainActor.assumeIsolated {
     let others = NSRunningApplication.runningApplications(withBundleIdentifier: StaminaConstants.bundleIdentifier)
