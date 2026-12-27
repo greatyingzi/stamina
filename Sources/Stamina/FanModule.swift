@@ -71,10 +71,8 @@ final class FanModule: ObservableObject {
         if !helperReady {
             guard !checkInFlight else { return }
             checkInFlight = true
-            DebugLog.write("Fan requesting helper version")
             helper.version { [weak self] version in
                 guard let self = self else { return }
-                DebugLog.write("Fan version callback=\(version ?? -1)")
                 self.checkInFlight = false
                 self.helperVersion = version
                 self.helperReady = (version ?? 0) >= StaminaHelperConstants.helperVersion

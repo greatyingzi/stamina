@@ -89,10 +89,8 @@ final class ChargeModule: ObservableObject {
         guard !checkInFlight, !leaseInFlight else { return }
 
         checkInFlight = true
-        DebugLog.write("Charge refreshNow enabled=\(enabled) helperReady=\(helperReady) lease=\(leaseActive)")
         helper.version { [weak self] version in
             guard let self = self else { return }
-            DebugLog.write("Charge version callback=\(version ?? -1)")
             self.checkInFlight = false
             self.helperVersion = version
             self.helperReady = (version ?? 0) >= StaminaHelperConstants.helperVersion

@@ -97,14 +97,11 @@ class HelperClient: LidAwakeControlling {
     // MARK: - Helper version / update detection
 
     func version(completion: @escaping (Int?) -> Void) {
-        guard let proxy = proxy(errorHandler: { DebugLog.write("helper version error"); completion(nil) }) else {
-            DebugLog.write("helper version no proxy")
+        guard let proxy = proxy(errorHandler: { completion(nil) }) else {
             DispatchQueue.main.async { completion(nil) }
             return
         }
-        DebugLog.write("calling helper version")
         proxy.version { value in
-            DebugLog.write("helper version reply \(value)")
             DispatchQueue.main.async { completion(value) }
         }
     }
