@@ -1,14 +1,14 @@
-# Decaf · v0.1 产品与 UI 设计
+# Stamina · v0.1 产品与 UI 设计
 
 > 状态：**R1 历史稿（已确认）；R2 变更见 [design-r2.md](design-r2.md)**。
-> 工作名：**Decaf** — 咖啡因减半：屏幕可以睡，Mac 不休眠。
+> 工作名：**Stamina** — 咖啡因减半：屏幕可以睡，Mac 不休眠。
 > 日期：2026-12-27
 
 ## 0. 为什么值得自己做
 
 已有同类：Amphetamine（免费、功能很多）、KeepingYouAwake（把“Allow the display to sleep”藏在 Advanced 设置里）、老牌 Caffeine（默认让**屏幕也**常亮）。但它们都偏向“通用防睡眠”或功能大而全。
 
-Decaf 的差异不是堆功能，而是把一个具体诉求做到位：
+Stamina 的差异不是堆功能，而是把一个具体诉求做到位：
 
 - **默认主行为：允许息屏、允许锁屏，只阻止空闲休眠**（经典 Caffeine 恰好相反：屏幕也不睡）。
 - 面板只放 4 件事：开/关、时长、是否允许息屏、锁屏/立即息屏。
@@ -19,7 +19,7 @@ Decaf 的差异不是堆功能，而是把一个具体诉求做到位：
 ## 1. 设计原则
 
 1. **一屏一焦点**：弹窗里唯一的视觉主角是状态卡——现在到底“睡不睡”。
-2. **默认即正确**：允许屏幕休眠默认 ON；锁屏从不被 Decaf 阻止。
+2. **默认即正确**：允许屏幕休眠默认 ON；锁屏从不被 Stamina 阻止。
 3. **设置收在设置里**：弹窗只放高频 4 件事，不把偏好项铺满面板。
 4. **状态三重编码**：图标形状（空杯/满杯）+ 文字 + 颜色，不只靠颜色。
 5. **克制**：不碰合盖休眠、不碰手动 Sleep；优先级低于系统电源设置。
@@ -85,9 +85,9 @@ Decaf 的差异不是堆功能，而是把一个具体诉求做到位：
 
 | 状态 | 图标 | 标题文字（仅当“在菜单栏显示剩余时间”= ON） | Tooltip |
 |---|---|---|---|
-| 空闲 | 空心咖啡杯（SF Symbol cup.and.saucer，template） | 无 | Decaf — idle |
-| 会话中·定时 | 实心杯（cup.and.saucer.fill） | 1h 58m（<1h: 59m；<1m: 59s；∞ 会话: ∞） | Decaf — keeping the Mac awake |
-| 会话中·无限 | 实心杯 | ∞ | Decaf — keeping the Mac awake |
+| 空闲 | 空心咖啡杯（SF Symbol cup.and.saucer，template） | 无 | Stamina — idle |
+| 会话中·定时 | 实心杯（cup.and.saucer.fill） | 1h 58m（<1h: 59m；<1m: 59s；∞ 会话: ∞） | Stamina — keeping the Mac awake |
+| 会话中·无限 | 实心杯 | ∞ | Stamina — keeping the Mac awake |
 
 - 图标是 template image，自动适配深浅菜单栏；不自定义彩色。
 - countdown 用等宽数字、12pt semibold；三态文字与图标一起变化，关闭倒计时显示则只留图标。
@@ -99,7 +99,7 @@ Decaf 的差异不是堆功能，而是把一个具体诉求做到位：
 
 ~~~text
 ┌──────────────────────────────────────────┐
-│  ▣  Decaf                           ⚙   │
+│  ▣  Stamina                           ⚙   │
 │     Screen off is fine. Sleep is not.    │
 │                                          │
 │  ┌────────────────────────────────────┐  │
@@ -121,7 +121,7 @@ Decaf 的差异不是堆功能，而是把一个具体诉求做到位：
 
 ### 5.1 头部（header）
 - 左边：App 标记 40 × 40（圆角 11，焦糖→咖啡渐变，奶油色咖啡杯），阴影极轻。
-- 中间：标题 Decaf，20pt bold rounded；副标题 “Screen off is fine. Sleep is not.”，11.5pt secondary，单行。
+- 中间：标题 Stamina，20pt bold rounded；副标题 “Screen off is fine. Sleep is not.”，11.5pt secondary，单行。
 - 右边：齿轮按钮 28 × 28，圆角 8；默认背景 primary 6%，按下 14%；图标 SF gearshape 14 medium，secondary。
 - 间距：logo 与文字 11；文字与按钮 8 以上。
 
@@ -153,7 +153,7 @@ Decaf 的差异不是堆功能，而是把一个具体诉求做到位：
   - ON：“Screen may dim, lock and turn off.”
   - OFF：“Screen stays on — Caffeine mode.”
 - 右：原生小开关（31 × 19 视觉），tint = 焦糖 #C06B32。
-- 状态即开关：不需要额外“锁屏”开关——锁屏永不被 Decaf 阻止，随系统设置。
+- 状态即开关：不需要额外“锁屏”开关——锁屏永不被 Stamina 阻止，随系统设置。
 
 ### 5.5 底部按钮
 - “Lock Screen” 与 “Display Off”：圆角 9，padding h10 / v7，primary 6% 底；icon 11pt semibold + 文字 11.5pt medium，primary 82%。
@@ -175,24 +175,24 @@ Keep Awake For ▸  [10m 30m 1h✓ 2h 4h 8h ∞]
 ✓ Let the Display Sleep
 ────────────────────────────
 Settings…                       ⌘,
-About Decaf
-Quit Decaf                      ⌘Q
+About Stamina
+Quit Stamina                      ⌘Q
 ~~~
 
 - 第一项动态（开始/停止），随时反映当前会话状态；会话中当前时长在子菜单打勾。
 - “Let the Display Sleep” 为可勾选项，对应 allowDisplaySleep。
-- Settings… 打开设置并聚焦 General（About Decaf 打开 About tab）。
+- Settings… 打开设置并聚焦 General（About Stamina 打开 About tab）。
 - 所有项目 default target 为 App 自己的 controller，无外部依赖。
 
 ## 7. 设置窗口
 
-**窗口：580 × 520 pt**，标题 “Decaf Settings”，3 个 tab：General · Behavior · About。采用 macOS 分组表单（grouped Form）外观，浅/深色自适应。
+**窗口：580 × 520 pt**，标题 “Stamina Settings”，3 个 tab：General · Behavior · About。采用 macOS 分组表单（grouped Form）外观，浅/深色自适应。
 
 ### 7.1 General
 
 - **Startup**
-  - Launch Decaf at login — 开关，默认 OFF；使用 SMAppService；状态 requiresApproval 时下方橙色小字“Approve Decaf in System Settings › General › Login Items.”；未安装在 /Applications 时提示。
-  - Start a session when Decaf launches — 开关，默认 OFF；文案解释使用默认时长、包括登录启动时。
+  - Launch Stamina at login — 开关，默认 OFF；使用 SMAppService；状态 requiresApproval 时下方橙色小字“Approve Stamina in System Settings › General › Login Items.”；未安装在 /Applications 时提示。
+  - Start a session when Stamina launches — 开关，默认 OFF；文案解释使用默认时长、包括登录启动时。
 - **Menu bar**
   - Show remaining time in the menu bar — 开关，默认 ON。
 - **Default session**
@@ -203,7 +203,7 @@ Quit Decaf                      ⌘Q
 
 - **Display**
   - Let the display sleep during a session — 开关，默认 ON。
-  - 说明：“Decaf blocks only idle system sleep; the screen keeps its normal display-sleep and lock-screen schedule. Turn this off to keep the display awake like classic Caffeine.”
+  - 说明：“Stamina blocks only idle system sleep; the screen keeps its normal display-sleep and lock-screen schedule. Turn this off to keep the display awake like classic Caffeine.”
 - **Battery**
   - Stop when the battery is low — 开关，默认 ON。
   - Stop at — 20%（默认），Slider 5–80%，步进 5；右侧显示“Battery: 91% · charging / on battery”小字。
@@ -215,12 +215,12 @@ Quit Decaf                      ⌘Q
 
 ### 7.3 About
 
-- Decaf 标记 86 × 86；
-- 标题 Decaf 28pt bold rounded；Version 0.1.0 secondary；
+- Stamina 标记 86 × 86；
+- 标题 Stamina 28pt bold rounded；Version 0.1.0 secondary；
 - Tagline “The screen can rest. The Mac stays awake.”；
 - 链接行：GitHub · MIT License；
 - “Open source · No telemetry · No accounts”；
-- 底部 Quit Decaf 按钮（bordered）。
+- 底部 Quit Stamina 按钮（bordered）。
 
 ## 8. 首次启动与默认值
 
@@ -260,7 +260,7 @@ Quit Decaf                      ⌘Q
 
 ## 10. 待你确认（评审点）
 
-- [ ] 名字用 **Decaf** 可以吗？（备选：Siesta / ScreenNap；App Store 目前没有同名 Mac 工具，GitHub 仓库名可用）
+- [ ] 名字用 **Stamina** 可以吗？（备选：Siesta / ScreenNap；App Store 目前没有同名 Mac 工具，GitHub 仓库名可用）
 - [ ] 气质：**暖咖啡色 + 中性底**（本稿）还是偏冷色/更极简？
 - [ ] 默认行为：允许屏幕休眠 ON、默认时长 1h、登录自启 OFF、启动自启 OFF、低电量 20% 停止——OK 吗？
 - [ ] v0.1 范围是否认可？尤其：保留“允许屏幕休眠”开关（可切 Caffeine 模式）、锁屏/立即息屏按钮、低电量停止；不做通知/热键/日程/触发器/合盖。
@@ -270,7 +270,7 @@ Quit Decaf                      ⌘Q
 
 ## 11. 验收标准（定稿后实现时逐条核对）
 
-1. 打开会话且允许屏幕休眠 ON：pmset -g assertions 出现 Decaf 的 PreventUserIdleSystemSleep；**没有** PreventUserIdleDisplaySleep。
+1. 打开会话且允许屏幕休眠 ON：pmset -g assertions 出现 Stamina 的 PreventUserIdleSystemSleep；**没有** PreventUserIdleDisplaySleep。
 2. 关闭“允许屏幕休眠”：出现 PreventUserIdleDisplaySleep；关闭会话两者都消失。
 3. 定时会话到期自动停止并释放断言；无限会话不自动停。
 4. 菜单栏图标、倒计时、tooltip 三态正确；关闭倒计时后只留图标。

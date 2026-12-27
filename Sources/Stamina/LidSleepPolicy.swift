@@ -1,26 +1,14 @@
 import Foundation
 
-enum DecafConstants {
-    static let bundleIdentifier = "com.greatyingzi.decaf"
-}
-
-enum DecafHelperConstants {
-    static let machService = "com.greatyingzi.decaf.helper"
-    static let pendingPath = "/Library/Application Support/Decaf/lid-awake.pending"
-}
-
-@objc protocol DecafLidHelperProtocol {
-    func acquireLease(withReply reply: @escaping (Bool) -> Void)
-    func releaseLease(withReply reply: @escaping (Bool) -> Void)
-    func ping(withReply reply: @escaping (Bool) -> Void)
-}
-
+/// Owns the machine-wide `pmset -a disablesleep` flag used while a lid lease is active.
+/// The pending journal survives helper crashes and reboots: on the next helper start
+/// the flag is restored to 0 before any app can acquire a new lease.
 final class LidSleepPolicy {
     let pendingURL: URL
     private let runPmset: (Bool) -> Bool
 
     init(
-        pendingURL: URL = URL(fileURLWithPath: ProcessInfo.processInfo.environment["DECAF_HELPER_PENDING_PATH"] ?? DecafHelperConstants.pendingPath),
+        pendingURL: URL = URL(fileURLWithPath: StaminaHelperConstants.pendingPath),
         runPmset: ((Bool) -> Bool)? = nil
     ) {
         self.pendingURL = pendingURL
@@ -28,20 +16,6 @@ final class LidSleepPolicy {
     }
 
     static func runPmsetProcess(_ disabled: Bool) -> Bool {
-        if let mockPath = ProcessInfo.processInfo.environment["DECAF_HELPER_PMSET_MOCK"] {
-            let line = disabled ? "1\n" : "0\n"
-            let url = URL(fileURLWithPath: mockPath)
-            if FileManager.default.fileExists(atPath: url.path) {
-                if let handle = try? FileHandle(forWritingTo: url) {
-                    handle.seekToEndOfFile()
-                    handle.write(Data(line.utf8))
-                    try? handle.close()
-                }
-            } else {
-                try? Data(line.utf8).write(to: url)
-            }
-            return true
-        }
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
         process.arguments = ["-a", "disablesleep", disabled ? "1" : "0"]
@@ -61,6 +35,7 @@ final class LidSleepPolicy {
         FileManager.default.fileExists(atPath: pendingURL.path)
     }
 
+    /// First lease acquired: remember what we did, then disable system sleep globally.
     func enable() -> Bool {
         guard writePending() else { return false }
         if runPmset(true) {
@@ -70,6 +45,7 @@ final class LidSleepPolicy {
         return false
     }
 
+    /// Last lease released: restore normal sleep.
     func disable() -> Bool {
         let ok = runPmset(false)
         if ok {
@@ -78,6 +54,8 @@ final class LidSleepPolicy {
         return ok
     }
 
+    /// Called once at helper startup. If a previous helper/app died with a lease active,
+    /// real sleep is restored before doing anything else.
     func restorePendingIfNeeded() -> Bool {
         guard hasPendingRestore else { return true }
         let ok = runPmset(false)

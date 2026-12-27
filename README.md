@@ -1,191 +1,180 @@
-# Decaf
+# Stamina
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-macOS%2013%2B-lightgrey.svg)](#requirements)
 
-**Screen off is fine. Sleep is not.**
+**Keep your Mac going the long haul.**
 
-Decaf is a small open-source macOS menu bar app that keeps the Mac awake while letting the display do whatever macOS normally does — dim, sleep, lock, run the screen saver. It is “Caffeine, minus the screen-must-stay-on part”, with one switch to get classic Caffeine behaviour back.
+Stamina is a small open-source macOS menu bar app. Formerly Decaf, it is now a unified toolbox with three core modules:
 
-![Decaf popover](docs/app-preview/menu-active-timed.png)
+| Module | Core job |
+|---|---|
+| **Awake** | Keep the Mac awake (idle and lid closed) while the display can sleep and lock. |
+| **Charging** | Hold the battery in a healthy band on AC: stop charging at **85%**, resume below **80%**. |
+| **Fans** | Read fan RPM/mode; switch between system Auto and one manual target RPM for all fans. |
 
-*Working popover preview, rendered directly from the SwiftUI views.*
+Everything else is deliberately left out: each module does only its core job. No telemetry, no accounts, no network access, MIT licensed.
+
+![Stamina Awake panel](docs/app-preview-v2/popover-awake-timed.png)
+
+More SwiftUI renders: [Awake idle](docs/app-preview-v2/popover-awake-idle.png) · [Charging](docs/app-preview-v2/popover-charging.png) · [Fans](docs/app-preview-v2/popover-fans.png).
 
 ## What it does
 
-- **Keeps the Mac from idle sleep** with a `PreventUserIdleSystemSleep` IOPMAssertion.
-- **Lets the display sleep by default** — no display assertion is held, so display sleep, screen saver and lock screen follow macOS settings. Turn “Let the display sleep” off for classic Caffeine mode (adds `PreventUserIdleDisplaySleep`).
-- **Keeps awake with the lid closed.** A tiny root helper holds `pmset -a disablesleep 1` only while a session is active and “Keep awake with the lid closed” is on. The lid helper covers both AC and battery. It never locks the screen, turns the display off/on, or changes display settings.
-- **Never changes display or lock state itself.** There are no Lock Screen / Display Off buttons; macOS owns those.
-- **Durations**: 10m, 30m, 1h, 2h, 4h, 8h, ∞. Click any chip to start or restart a session. Optional countdown in the menu bar.
-- **Start at login + start a session on launch** (both on by default).
-- **Low-battery stop**: stops at 20% by default, only on battery and while not charging. Threshold 5–80%.
-- **Right-click menu** with session start/stop, durations, display-sleep and lid toggles, Settings, About, Quit.
-- No telemetry, no accounts, no network access. MIT licensed.
+### Awake (formerly Decaf)
 
-## Defaults (v0.1)
+- Keeps the Mac from idle sleep with a PreventUserIdleSystemSleep IOPMAssertion.
+- Lets the display sleep by default — no display assertion is held, so display sleep, screen saver and lock screen follow macOS settings. Turn “Let the display sleep” off for classic Caffeine mode.
+- **Lid closed awake** on AC and battery: the root helper holds pmset disablesleep 1 only while the Awake session is active and “Keep awake with the lid closed” is on. It never locks the screen or changes display state.
+- Durations 10m / 30m / 1h / 2h / 4h / 8h / ∞; optional countdown in the menu bar.
+- Start at login + start a session on launch; low-battery stop (default 20%, only on battery and not charging).
+- Right-click menu and URL/CLI automation.
+
+### Charging (core only)
+
+- Limit charging toggle, default **ON**.
+- **Stop charging at 85%**, **resume charging below 80%** (5-point hysteresis). Both adjustable as core thresholds; default 85/80.
+- Only applies on AC power while Stamina is running. On battery the limit is inactive and charging is allowed.
+- SMC write is CH0B on Apple Silicon: 0x02 inhibits charging, 0x00 allows it. Every write is read back; a failed write is rolled back to 0x00.
+- Quit / crash / helper restart → normal charging is restored (fail-safe). No discharge, calibration, health report, sailing or sailing-style extras.
+- Detects a running AlDente and shows a warning: only one app should write CH0B. Turn off AlDente's charge limit or quit it when using Stamina's Charging module.
+
+### Fans (core of macfan)
+
+- Live fan RPM and mode (Auto / Manual) for each fan.
+- Auto (system control) and one manual target RPM for all fans, clamped per fan to [min, max], written to SMC and read back.
+- Default Auto. Quit/crash/helper restart returns fans to Auto. No temperature charts, presets, curves or restore-last-speed-on-launch — those stay in macfan CLI/legacy macfan app.
+
+### Unified shell
+
+- One menu bar icon with a module switcher: Awake · Charging · Fans.
+- One Settings window with a sidebar: General · Awake · Charging · Fans · About.
+- One shared root helper v2 (com.greatyingzi.stamina.helper) handles pmset disablesleep, charging CH0B, and fan SMC keys.
+- A single-instance guard keeps one Stamina running.
+- URL scheme: stamina://start?duration=30m, stamina://stop, stamina://toggle, stamina://settings?tab=charging, stamina://charge?value=on|off, stamina://charge-stop?value=85, stamina://charge-resume?value=80, stamina://fan?value=auto|3000, stamina://module?value=fans, stamina://install-helper, stamina://refresh, stamina://quit.
+- CLI: /Applications/Stamina.app/Contents/MacOS/Stamina --command charge:on (same commands become URLs).
+- Diagnostics: --diagnose, --selftest, --version, --render-preview <dir>.
+
+## Defaults (v0.2.0)
 
 | Setting | Default |
 |---|---|
-| Launch Decaf at login | ON |
-| Start a session when Decaf launches | ON |
-| Default duration | ∞ (Indefinite) |
-| Show remaining time in the menu bar | ON |
-| Let the display sleep | ON |
-| Keep awake with the lid closed | ON |
-| Stop when the battery is low | ON, 20% |
-
-These are the “personal configuration” defaults: after login, Decaf automatically starts an indefinite session, lets the display sleep/lock normally, and keeps the Mac awake even when the lid is closed.
-
-## Why a lid helper?
-
-User-level IOPMAssertions are not enough for clamshell sleep:
-
-- `PreventUserIdleSystemSleep` only prevents *idle* sleep. Apple's IOKit header explicitly says the system may still sleep for lid close.
-- `PreventSystemSleep` is a deprecated user-level fallback and is AC-only.
-- The reliable way to keep a MacBook awake with the lid closed on both AC and battery is the machine-wide `pmset -a disablesleep 1` flag. Writing that needs root.
-
-Decaf therefore ships a small helper daemon:
-
-- `DecafHelper` runs as root from /Library/LaunchDaemons/com.greatyingzi.decaf.helper.plist and only executes `/usr/bin/pmset -a disablesleep 1|0`.
-- The app holds a lease over XPC. Last lease released / app crash / connection loss → helper sets the flag to 0.
-- A small journal at `/Library/Application Support/Decaf/lid-awake.pending` makes helper crashes and reboots self-heal: the helper restores 0 at startup if the journal exists.
-- Install the helper once with an administrator password: **Settings → Behavior → Install lid helper…** (or run the bundled script below).
-- If the helper is not installed/running, the app still prevents idle sleep. On AC it also holds `PreventSystemSleep` as a fallback; on battery lid-close will still sleep and the UI shows “Lid helper is not running”.
+| Awake: Launch Stamina at login | ON |
+| Awake: Start a session when Stamina launches | ON |
+| Awake: Default duration | ∞ (Indefinite) |
+| Awake: Show remaining time in the menu bar | ON |
+| Awake: Let the display sleep | ON |
+| Awake: Keep awake with the lid closed | ON |
+| Awake: Stop when the battery is low | ON, 20% |
+| Charging: Limit charging | ON |
+| Charging: Stop charging at | 85% |
+| Charging: Resume charging below | 80% |
+| Fans | Auto (system control) |
 
 ## Requirements
 
-- macOS 13 Ventura or newer (built/tested on macOS 26.7.5, arm64).
-- For the lid helper: one administrator approval. No Developer ID or notarisation is required (v0.1 is ad-hoc signed).
+- macOS 13 Ventura or newer (built/tested on macOS 26.7.5, Apple silicon).
+- One administrator approval for the shared helper.
+- Ad-hoc signed; no Developer ID/notarisation in v0.2.0.
 
 ## Install
 
 ### Homebrew
 
-```sh
+~~~sh
 brew tap greatyingzi/tap
-brew install --cask decaf
-```
+brew install --cask stamina
+~~~
 
 ### Release zip
 
-1. Download `Decaf-0.1.1.zip` from the [latest release](https://github.com/greatyingzi/decaf/releases/latest).
-2. Unzip `Decaf.app` into /Applications.
-3. Remove quarantine if Gatekeeper complains (ad-hoc signed, not notarised):
-   ```sh
-   xattr -dr com.apple.quarantine /Applications/Decaf.app
-   ```
-4. Open Decaf. It is a menu bar-only app (no Dock icon).
-5. Settings → Behavior → **Install lid helper…**, enter the administrator password once.
+1. Download Stamina-0.2.0.zip from the [latest release](https://github.com/greatyingzi/stamina/releases/latest).
+2. Unzip Stamina.app into /Applications.
+3. If Gatekeeper complains (ad-hoc signed, not notarised): xattr -dr com.apple.quarantine /Applications/Stamina.app
+4. Open Stamina (menu bar only, no Dock icon).
+5. Settings → General → Install helper… (one administrator password). This installs helper v2 and removes the old Decaf helper/daemon if present.
+6. Turn off AlDente's charge limit (or quit AlDente) if you use the Charging module.
 
 ### Build from source
 
-```sh
-git clone https://github.com/greatyingzi/decaf.git
-cd decaf
-./scripts/bundle.sh              # swift build -c release + assemble + ad-hoc sign
-cp -R dist/Decaf.app /Applications/
-xattr -dr com.apple.quarantine /Applications/Decaf.app
-open -a /Applications/Decaf.app
-```
+~~~sh
+git clone https://github.com/greatyingzi/stamina.git
+cd stamina
+./scripts/bundle.sh
+cp -R dist/Stamina.app /Applications/
+xattr -dr com.apple.quarantine /Applications/Stamina.app
+open -a /Applications/Stamina.app
+~~~
 
-The repo requires only the Swift command-line toolchain (no Xcode project).
+The repo requires only the Swift command-line toolchain.
 
-### Lid helper without the UI
+### Helper without the UI
 
-```sh
-sudo /Applications/Decaf.app/Contents/Resources/install-helper.sh
-```
+~~~sh
+sudo /Applications/Stamina.app/Contents/Resources/install-helper.sh
+~~~
 
-The script writes the LaunchDaemon plist, bootstraps/kickstarts the helper, and clears any stale `SleepDisabled` flag left over from an earlier setup. It prints `DECAF_HELPER_INSTALLED` on success.
+The script removes the legacy com.greatyingzi.decaf.helper daemon and old Decaf.app if present, clears a stale SleepDisabled flag, writes /Library/LaunchDaemons/com.greatyingzi.stamina.helper.plist, and bootstraps the new helper. It prints STAMINA_HELPER_INSTALLED on success.
 
 ### Uninstall
 
-```sh
-# quit Decaf first, then:
-launchctl bootout gui/$(id -u)/com.greatyingzi.decaf.login 2>/dev/null || true
-rm -f ~/Library/LaunchAgents/com.greatyingzi.decaf.login.plist
-sudo launchctl bootout system/com.greatyingzi.decaf.helper 2>/dev/null || true
-sudo rm -f /Library/LaunchDaemons/com.greatyingzi.decaf.helper.plist
-sudo rm -rf "/Library/Application Support/Decaf"
-rm -rf /Applications/Decaf.app
-```
+~~~sh
+# quit Stamina first
+launchctl bootout gui/$(id -u)/com.greatyingzi.stamina.login 2>/dev/null || true
+rm -f ~/Library/LaunchAgents/com.greatyingzi.stamina.login.plist
+sudo launchctl bootout system/com.greatyingzi.stamina.helper 2>/dev/null || true
+sudo rm -f /Library/LaunchDaemons/com.greatyingzi.stamina.helper.plist
+sudo rm -rf "/Library/Application Support/Stamina"
+rm -rf /Applications/Stamina.app
+~~~
 
-## Using it
+## Migrating from Decaf / macfan
 
-- **Left click** the menu bar cup → popover: state card (Start/Stop), seven duration chips, display-sleep switch, lid-awake switch, footer hint and Quit.
-- **Right click** → Start/Stop; durations submenu; Let the Display Sleep; Keep Awake With Lid Closed; Settings; About; Quit.
-- Menu bar icon: outline cup = idle, filled cup = session active. With “Show remaining time” on, a timer like `1h 58m` (or `∞`) appears next to it.
-- Settings has three tabs: **General** (startup, launch at login, default duration), **Behavior** (display, lid, helper status/install, battery, notes), **About**.
+- Stamina's first launch copies the Awake preference keys from the old com.greatyingzi.decaf defaults domain and removes the old com.greatyingzi.decaf.login LaunchAgent.
+- The helper installer boots out and removes com.greatyingzi.decaf.helper, its plist, its pending journal, and the old /Applications/Decaf.app.
+- macfan's CLI and old app remain available; Stamina's Fans module carries only the core fan RPM / Auto / manual target RPM. Temperature charts, presets, curves and localisation are not in v0.2.0.
 
-### URL scheme & CLI
+## How it works
 
-```sh
-open 'decaf://start?duration=30m'
-open 'decaf://stop'
-open 'decaf://toggle'
-open 'decaf://settings?tab=behavior'
-open 'decaf://display?value=off'   # classic Caffeine mode
-open 'decaf://lid?value=on'
-open 'decaf://install-helper'
-open 'decaf://quit'
+- **Avail/Charging/Fans modules** are compile-time modules registered in ModuleRegistry (ModuleID: awake, charging, fans); the shell (AppShell) owns one HelperClient and the three @MainActor module models. Adding a module = new model + panel/settings views + registry entry.
+- **DecafHelper → StaminaHelper v2**: one root LaunchDaemon at /Library/LaunchDaemons/com.greatyingzi.stamina.helper.plist, Mach service com.greatyingzi.stamina.helper. The XPC protocol has a version method (2) and capabilities; old v1 helpers still satisfy Awake but Charging/Fans show “Helper v2 needed”.
+- **Lid**: Awake holds an IOPM assertion for idle sleep + PreventSystemSleep (AC fallback) + pmset disablesleep via a lid lease. Lid helper journal: /Library/Application Support/Stamina/lid-awake.pending.
+- **Charging**: module reads battery every 15s; AC + enabled → hysteresis decision (allow below resume; inhibit at/above stop; keep state in between). Helper writes CH0B 0x02/0x00 and verifies readback. Journal: /Library/Application Support/Stamina/charge-limit.pending; restored on helper start / connection loss / quit.
+- **Fans**: helper reads FNum, F0Ac/F0Mn/F0Mx/F0Tg/F0Md; manual = FnMd 1 + FnTg float LE target, clamped per fan; auto = FnMd 0; readback verified. Journal: /Library/Application Support/Stamina/fan-manual.pending; helper start / connection loss / quit → Auto.
+- **Fail-safe**: lid → allow sleep, charging → allow, fans → Auto when the app quits/crashes or the helper connection is lost. Quitting the app restores the harmless defaults.
+- **SMC client**: a small Swift AppleSMC IOKit layer in StaminaHelper (ported from macfan-rs); CH0B key info has size 0 on this Mac, so charging uses explicit 1-byte size. Charge control is CH0B only (same as AlDente's current Helper.swift); fan keys use flt/ui8.
 
-# the same binary can translate CLI commands to the URL scheme:
-/Applications/Decaf.app/Contents/MacOS/Decaf --command start:1h
-```
+## Limitations (v0.2.0)
 
-Diagnostics / self-tests:
-
-```sh
-/Applications/Decaf.app/Contents/MacOS/Decaf --diagnose
-/Applications/Decaf.app/Contents/MacOS/Decaf --selftest
-/Applications/Decaf.app/Contents/MacOS/Decaf --render-preview /tmp/decaf-previews
-```
-
-## How it decides what to do
-
-| Session | Let display sleep | Lid awake | Assertions / mechanism |
-|---|---|---|---|
-| off | any | any | none; helper has no lease; disablesleep=0 |
-| on | ON | ON | PreventUserIdleSystemSleep + PreventSystemSleep + helper lease (disablesleep=1) |
-| on | OFF | ON | above + PreventUserIdleDisplaySleep |
-| on | ON | OFF | only PreventUserIdleSystemSleep |
-| on | OFF | OFF | PreventUserIdleSystemSleep + PreventUserIdleDisplaySleep |
-
-- Only `PreventUserIdleSystemSleep` is held by default — the display can sleep, lock and run the screen saver.
-- Manual Sleep from the Apple menu and closing the lid still follow macOS rules unless the lid helper is active; while the helper holds disablesleep=1, system sleep (including manual Sleep) is blocked. Stop the session to let the Mac sleep.
-- Quit/crash: IOPM assertions are released with the process; the helper releases its lease when the XPC connection is invalidated; the pending journal heals helper crashes/reboots.
-- Settings are stored in `~/Library/Preferences/com.greatyingzi.decaf.plist`.
-- Launch at login uses a user LaunchAgent (`~/Library/LaunchAgents/com.greatyingzi.decaf.login.plist`) because `SMAppService.mainApp` returned `.notFound` for this ad-hoc-signed build on macOS 26.7.5. A single-instance guard keeps only one Decaf running.
-
-## Limitations (v0.1)
-
-- The lid helper requires one administrator approval; without it, lid-close awake only has the AC-only `PreventSystemSleep` fallback.
-- While the lid helper is active, `SleepDisabled=1` also blocks the Apple menu's Sleep. Stop the session first if you want to sleep the Mac.
-- No notifications, global hotkey, schedules, triggers, auto-update, or localisation yet.
-- Ad-hoc signed, not notarised; first launch may require removing quarantine.
-- The lid-helper install is per user and tied to the app location (/Applications); moving Decaf.app requires reinstalling the helper.
-- The app itself never calls lock-screen or display-off APIs; lock timing is whatever macOS is configured to do.
+- Physical lid-close behaviour on this Mac still awaits a real lid-close test; the helper sets SleepDisabled=1 while a lid-protected session is active.
+- Helper restart live test requires root (pending journals are covered by self-tests; the live test on v0.1.1 could not kickstart the root service).
+- Low-battery auto-stop and timed expiry are covered by code/self-tests, not real power-loss/time-lapse tests yet.
+- While the helper holds SleepDisabled=1, the Apple menu's Sleep is blocked; stop the Awake session to sleep.
+- AlDente must not be writing CH0B at the same time; the UI warns when it is running.
+- Charge limit is AC-only; on battery the limit is inactive. Users on a desktop Mac (no battery) see Fan/Charging status accordingly.
+- Ad-hoc signed, not notarised; no auto-update, notifications, schedules, triggers or global hotkeys.
 
 ## Design & architecture
 
-- [R1 design (approved)](docs/design-v0.1.md)
-- [R2 design changes: lid-close awake, no screen/lock control, personal defaults](docs/design-r2.md)
-- [Architecture](docs/architecture-v0.1.md)
-- [R1 interactive visual mockup (HTML)](docs/ui-mockup.html)
-- SwiftUI renders: [idle](docs/app-preview/menu-idle.png) · [timed](docs/app-preview/menu-active-timed.png) · [indefinite](docs/app-preview/menu-active-indefinite.png)
+- [R4 unified framework](docs/design-r4-unified-app.md)
+- [R3 charge limit](docs/design-r3-charge-limit.md)
+- [R1/R2 design history](docs/design-v0.1.md) and [R2 changes](docs/design-r2.md)
+- [Architecture v0.1 history](docs/architecture-v0.1.md)
+- [R1 visual mockup (HTML)](docs/ui-mockup.html)
+- SwiftUI renders: docs/app-preview-v2/
 
 ## Development
 
-```sh
-swift build                       # builds Decaf + DecafHelper into .build/debug
-.build/debug/Decaf --selftest     # default-value, assertion-matrix and policy tests
-./scripts/bundle.sh               # dist/Decaf.app (release, ad-hoc signed)
-```
+~~~sh
+swift build
+.build/debug/Stamina --selftest
+.build/debug/Stamina --render-preview docs/app-preview-v2
+./scripts/bundle.sh          # dist/Stamina.app, version 0.2.0
+~~~
 
-- The SwiftUI preview renderer lives in `Sources/Decaf/PreviewRenderer.swift`; it needs no screen and works while the session is locked.
-- `DecafHelper` is a separate executable target in `Sources/DecafHelper/`.
-- The CLI self-tests replace XCTest because the plain CommandLineTools install here has no XCTest module.
+- CLI self-tests replace XCTest (the CommandLineTools install here has no XCTest module).
+- SMC probe: .build/debug/StaminaHelper --smc-probe (read-only; charges/fans).
+- The old macfan Rust code in ~/work/macfan-rs remains a reference/parity oracle for fan key tables and semantics.
 
 ## License
 

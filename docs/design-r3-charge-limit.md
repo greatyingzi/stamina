@@ -1,4 +1,4 @@
-# Decaf · R3 充电上限（Charge Limit）设计规划
+# Stamina · R3 充电上限（Charge Limit）设计规划
 
 > 状态：**R3 草稿，待确认**。只做调研 + 设计，尚未改代码。
 > 日期：2026-12-27
@@ -6,7 +6,7 @@
 
 ## 0. 目的
 
-Decaf v0.1 解决“长期后台跑 Agent 时电脑不睡”。下一步是让这台长期插电的 MacBook 不吃满 100% 一整天：
+Stamina v0.1 解决“长期后台跑 Agent 时电脑不睡”。下一步是让这台长期插电的 MacBook 不吃满 100% 一整天：
 
 - 插电时，充到 **85%** 左右就停充，掉到 **80%** 以下再恢复充电；在 80–85% 之间保持当前状态（滞回，避免反复开关）。
 - 不追求“放电到 X”“电池校准”“健康报告”——v0.2 只做充电上限。
@@ -49,9 +49,9 @@ func checkCharging() {
 
 - **Apple Silicon（包括这台 M1 Pro）只看 CH0B 就够**：写 00 = 允许充电，写 02 = 停充；读回 00 表示未抑制。AlDente 并未写 CH0C。battery.sh 同时写 CH0B/CH0C 是为了可靠性，不是必需。
 - helper 侧的 SMC 写法：SMCKit.getKey(key, type: UInt8) → 取 DataTypes.UInt8 的 key；SMCKit.writeData(key, data: 1 字节 value)（其余 31 字节补 0）→ dataSize=1。也就是说 CH0B 在这个机型上是 1 字节 ui8 键。
-- helper 的 XPC 协议（开源版本）：getVersion、setSMCByte(key,value)、readSMCByte、readSMCUInt32、createAssertion、releaseAssertion、setResetVal。客户端校验用代码签名 requirement（identifier com.apphousekitchen.aldente-pro + Team OU 3WVC84GB99）。我们不必去调用它的 helper；知道机制后在自己的 DecafHelper 里实现更干净。
+- helper 的 XPC 协议（开源版本）：getVersion、setSMCByte(key,value)、readSMCByte、readSMCUInt32、createAssertion、releaseAssertion、setResetVal。客户端校验用代码签名 requirement（identifier com.apphousekitchen.aldente-pro + Team OU 3WVC84GB99）。我们不必去调用它的 helper；知道机制后在自己的 StaminaHelper 里实现更干净。
 - AlDente 还有 sleep 相关开关（sleepInhibitCharge、completelyDisableSleep 等）；如果迁移充电上限，建议同时退出/禁用 AlDente，以免它继续写 CH0B 或加睡眠断言。
-- **冲突是真实的**：两个进程都写 CH0B，最后写的赢。Decaf 做充电上限时，需保证只有一个控制者（见第 5 节待确认）。
+- **冲突是真实的**：两个进程都写 CH0B，最后写的赢。Stamina 做充电上限时，需保证只有一个控制者（见第 5 节待确认）。
 
 ## 2. 功能与交互设计
 
@@ -79,7 +79,7 @@ Charging 页（目标 580 × 580 窗口内，grouped Form 风格）：
 │  │ Charging paused; resumes below 80%. │  │
 │  └─────────────────────────────────────┘  │
 │  ⓘ Only applies on AC power. Limit applies  │
-│    while Decaf is running; quitting Decaf   │
+│    while Stamina is running; quitting Stamina   │
 │    restores normal charging.                │
 │  ⚠ AlDente is running — turn off its charge  │
 │    limit or quit it (two apps write the     │
@@ -115,7 +115,7 @@ Charging 页（目标 580 × 580 窗口内，grouped Form 风格）：
 
 ### 2.3 状态机与滞回
 
-仅在 **AC 供电 + Limit ON + Decaf 运行中** 时生效；离电/退出/关闭开关/helper 不可用 → 允许充电（恢复 00）。
+仅在 **AC 供电 + Limit ON + Stamina 运行中** 时生效；离电/退出/关闭开关/helper 不可用 → 允许充电（恢复 00）。
 
 ~~~text
 state = allowed | inhibited
@@ -139,7 +139,7 @@ On battery:
 
 ## 3. 架构（在现有 helper 上扩展，不新增特权进程）
 
-现有 DecafHelper（root LaunchDaemon）已负责 pmset disablesleep；v0.2 扩成 **v2 helper**：
+现有 StaminaHelper（root LaunchDaemon）已负责 pmset disablesleep；v0.2 扩成 **v2 helper**：
 
 - XPC 协议新增（示例名）：
   - version → Int（当前 2）
@@ -151,7 +151,7 @@ On battery:
   - false → SMC 写 CH0B=02（1 字节 ui8）；可选再写 CH0C=02；readback 校验；
   - true → 写 CH0B=00；校验；
   - 校验失败 → 回滚为 00，返回错误，app 在 UI 显示。
-- **Fail-safe**：与 lid 相同的思路，用 pending journal /Library/Application Support/Decaf/charge-limit.pending：
+- **Fail-safe**：与 lid 相同的思路，用 pending journal /Library/Application Support/Stamina/charge-limit.pending：
   - 停充前写 pending；最后 lease 释放、连接断开、helper 重启、退出/崩溃 → 恢复 00 并删 pending。
   - helper 启动若见 pending → 先恢复 00。
   - 退出/崩溃后 App 不在 → 普通充电（本来就是这个语义）；下次启动 app 再按当前电池重新判断。
@@ -160,7 +160,7 @@ On battery:
   - fallback：若 CH0B 不存在/不可写，可试 CH0C 或 legacy CHTE；若仍不行 → UI “充电上限在此 Mac 上不可用”，保持充电 allowed；
   - 只写固定键、固定值（00/02），不带任意键值接口；写失败回滚；
   - v0.2 先在 MacBookPro18,3（M1 Pro）验证；Intel 用 BCLM 的路径可后置。
-- install-helper.sh 不变，只需重装新版 DecafHelper；app 需能检测旧 helper 并提示重装。
+- install-helper.sh 不变，只需重装新版 StaminaHelper；app 需能检测旧 helper 并提示重装。
 - Helper 需要保持 root；**AlDente helper 可能仍写同一个 SMC 键 → 必须只留一个控制者**（见确认点）。
 - 建议电池轮询：app 内置 ChargingController，独立于会话 timer；15s 读一次电池并更新，事件切换时即时调用 helper。
 
@@ -177,9 +177,9 @@ On battery:
 ## 5. 待你确认（决定实现前）
 
 1. **默认**：Limit charging 默认 **ON**，stop **85%**、resume **80%**（用户已确认 85% 左右）。
-2. **AlDente**：本机 AlDente 正运行且 chargeVal=80。是 (a) 把充电限制迁到 Decaf 后退出/停用 AlDente 的充电限制（AlDente 可留作备用或卸载）还是 (b) 只做功能默认 OFF 避免冲突？建议 (a)：停掉 AlDente 的充电控制，让 Decaf 独占 CH0B。
+2. **AlDente**：本机 AlDente 正运行且 chargeVal=80。是 (a) 把充电限制迁到 Stamina 后退出/停用 AlDente 的充电限制（AlDente 可留作备用或卸载）还是 (b) 只做功能默认 OFF 避免冲突？建议 (a)：停掉 AlDente 的充电控制，让 Stamina 独占 CH0B。
 3. **范围**：只做核心“85% 上限充电”，不做放电/校准/健康报告/定时日程（用户已确认核心-only）。
-4. **退出的语义**：Decaf 退出/崩溃时恢复普通充电（建议，安全），还是希望充电上限在退出后继续保留？
+4. **退出的语义**：Stamina 退出/崩溃时恢复普通充电（建议，安全），还是希望充电上限在退出后继续保留？
 5. **helper 升级**：接受为充电上限**重装一次 helper**（再弹一次管理员密码框）吗？
 6. UI：新增独立 **Charging** tab（建议）还是塞进 Behavior 的 Battery 区？
 

@@ -1,4 +1,4 @@
-# Decaf · R4 统一应用框架设计规划（多模块 · 核心功能）
+# Stamina · R4 统一应用框架设计规划（多模块 · 核心功能）
 
 > 状态：**R4 草稿，待确认**。只做架构/交互规划，尚未改代码。
 > 日期：2026-12-27
@@ -22,7 +22,7 @@
    - 不做 AlDente 的放电/校准/健康/航行模式；不做 macfan 的温度曲线/传感器图表/预设/多语言扩展；
    - 想加新功能先问“这是核心还是甜点”，甜点进 backlog，不默认进 UI。
 3. **内部模块，不是外部插件**：v0.2 用编译期注册的静态模块（Module protocol + ModuleRegistry），不做第三方 SDK/动态加载；未来新增模块=加一个目录+注册一行。
-4. **共享特权层**：所有 root 操作（pmset、充电 CH0B、风扇 SMC）都走同一个 DecafHelper；模块不各自装 daemon、不各自弹 sudo。
+4. **共享特权层**：所有 root 操作（pmset、充电 CH0B、风扇 SMC）都走同一个 StaminaHelper；模块不各自装 daemon、不各自弹 sudo。
 5. **故障回退**：每个模块的原因（充电停充、lid disablesleep、风扇手动转速）用 pending journal + XPC lease，连接断开/helper 重启/App 退出都恢复无害默认（充电允许、允许睡、风扇 Auto）。
 
 ## 2. 模块地图与核心范围（v0.2）
@@ -43,7 +43,7 @@
 
 ### 3.1 托盘与弹出面板：一个图标 + 模块切换
 
-- 仍是单个 NSStatusItem；菜单栏图标沿用 Decaf 杯形模板（空闲/工作态区分可保留），只有 Awake 激活且开启倒计时时，标题才显示时间/∞。
+- 仍是单个 NSStatusItem；菜单栏图标沿用 Stamina 杯形模板（空闲/工作态区分可保留），只有 Awake 激活且开启倒计时时，标题才显示时间/∞。
 - 左键弹出面板：顶部一行模块切换器（三格图标 + 齿轮）：
   - Awake（cup / cup.fill）
   - Charging（bolt.battery / battery.75）
@@ -69,8 +69,8 @@
   - About
 - 右侧 grouped Form，沿用 v0.1 视觉 token/样式；每个模块页只放自己的核心设置 + 状态 + helper 提示。
 - 迁移现有设置：
-  - General：Launch Decaf at login；helper 版本/更新按钮；版本。
-  - Awake：Start a session when Decaf launches、default duration、show countdown、allow display sleep、lid awake、low battery、helper/helper reinstall？
+  - General：Launch Stamina at login；helper 版本/更新按钮；版本。
+  - Awake：Start a session when Stamina launches、default duration、show countdown、allow display sleep、lid awake、low battery、helper/helper reinstall？
   - Charging：limit 开关、stop/resume、状态、AlDente 警告、helper 版本要求。
   - Fans：Auto/Manual、target、当前 fan 列表、min/max、helper 状态。
   - About：同 v0.1.1。
@@ -80,7 +80,7 @@
 - 每个模块实现相同的接口（概念示意，具体命名实现时定）：
 
 ~~~swift
-protocol DecafModule {
+protocol StaminaModule {
     var id: ModuleID { get }
     var title: String { get }
     var symbolName: String { get }
@@ -89,7 +89,7 @@ protocol DecafModule {
 }
 
 @MainActor final class ModuleRegistry {
-    let modules: [DecafModule]   // 静态数组：Awake, Charging, Fans
+    let modules: [StaminaModule]   // 静态数组：Awake, Charging, Fans
     @Published var selected: ModuleID = .awake
 }
 ~~~
@@ -100,7 +100,7 @@ protocol DecafModule {
 ## 4. 架构分层
 
 ~~~text
-┌──────────────────────────── Decaf.app (Swift/SwiftUI) ───────────────────────┐
+┌──────────────────────────── Stamina.app (Swift/SwiftUI) ───────────────────────┐
 │ AppShell (NSStatusItem / NSPopover / SettingsWindow / ModuleRegistry)        │
 │   ├─ AwakeModule  (PowerAssertionController, SessionModel, Awake views)     │
 │   ├─ ChargeModule (ChargeController: 85/80 hysteresis, Charge views)        │
@@ -109,7 +109,7 @@ protocol DecafModule {
 └──────────────────────────────────────┬──────────────────────────────────────┘
                                        │ versioned XPC (protocol v2)
 ┌──────────────────────────────────────▼──────────────────────────────────────┐
-│ DecafHelper (root LaunchDaemon, /Library/PrivilegedHelperTools or app bundle) │
+│ StaminaHelper (root LaunchDaemon, /Library/PrivilegedHelperTools or app bundle) │
 │   ├─ LidService     pmset -a disablesleep 1/0 + pending journal             │
 │   ├─ ChargeService  AppleSMC CH0B 00/02 + readback + pending journal        │
 │   ├─ FanService     AppleSMC fan keys read/write + clamp + readback         │
@@ -118,7 +118,7 @@ protocol DecafModule {
 ~~~
 
 - **版本握手**：helper 增加 protocolVersion (2) + capabilities 位图；app 启动先查询。v1 helper：Awake 继续工作；Charging/Fans 显示 “Helper needs update — Reinstall helper…”；不崩溃。
-- **单一 helper**：仍用原 label com.greatyingzi.decaf.helper、原 Mach service；升级时 bootout 旧 daemon → 写新 plist → bootstrap；pending journal 存在时新 helper 先恢复各域默认。
+- **单一 helper**：仍用原 label com.greatyingzi.stamina.helper、原 Mach service；升级时 bootout 旧 daemon → 写新 plist → bootstrap；pending journal 存在时新 helper 先恢复各域默认。
 - **SMC 服务**（本机验证优先）：
   - 充电：CH0B (ui8) 00=allow / 02=inhibit；写后 readback；可选 CH0C 双保险；失败回滚 00。
   - 风扇：复用 macfan-rs 的 SMC key 表/selector 逻辑（F0Ac 当前、F0Mn/F0Mx 范围、F0Md 模式、F0Tg 目标等，以核对源码为准）；写后读回校验；失败回滚 Auto。
@@ -144,7 +144,7 @@ protocol DecafModule {
 - 验证：v0.1.1 的开关/计时/lid/登录项/断言矩阵/默认值完全一致；selftest 全过。此阶段可先发内测或继续。
 
 ### P2 · helper v2 + Charging 模块（核心）
-- 版本握手；DecafHelper v2：SMCClient + ChargeService + pending journal；app 安装/升级 helper 提示 + 重装（一次管理员密码）。
+- 版本握手；StaminaHelper v2：SMCClient + ChargeService + pending journal；app 安装/升级 helper 提示 + 重装（一次管理员密码）。
 - ChargingController + Charging panel + Charging settings（85/80）。
 - AlDente 冲突告警（检测运行/helper 存在）；测试前停 AlDente 充电限制。
 - 实测：85% 停充 readback；<=80% 复充；Quit/kill -9/helper 重启恢复 allow；on battery allow；Limit OFF allow；v0.1 回归。
@@ -157,10 +157,10 @@ protocol DecafModule {
 
 ### P4 · 发布 v0.2.0
 - README/架构/R4 文档更新；统一应用发布说明；v0.2.0 tag + release zip；Homebrew cask sync（版本 0.2.0）；依赖更新；
-- macfan / old Decaf 保留兼容 → 迁移说明（macfan 继续可用；统一应用今后承接）。
+- macfan / old Stamina 保留兼容 → 迁移说明（macfan 继续可用；统一应用今后承接）。
 
 ### P5 · 可选：改名 / bundle ID 迁移
-- 若最终不用 Decaf 名字：新 bundle id + 首次启动迁移 old defaults / 旧 LaunchAgent 清理 / 旧 helper label bootout + 新 helper 安装。此项会触碰用户数据路径，单独做并给回滚。
+- 若最终不用 Stamina 名字：新 bundle id + 首次启动迁移 old defaults / 旧 LaunchAgent 清理 / 旧 helper label bootout + 新 helper 安装。此项会触碰用户数据路径，单独做并给回滚。
 
 ## 6. 复用 vs 重做
 
@@ -168,7 +168,7 @@ protocol DecafModule {
 |---|---|
 | IOPM 断言（idle/display/PreventSystemSleep） | 复用；封成 AwakeModule 的 PowerAssertionController |
 | lid helper lease/journal/XPC/安装脚本 | 复用；扩展为 v2 共享 helper |
-| 登录 Agent / 单实例 / URL scheme / CLI | 复用；URL 前缀沿用 decaf://（未来可加模块子域） |
+| 登录 Agent / 单实例 / URL scheme / CLI | 复用；URL 前缀沿用 stamina://（未来可加模块子域） |
 | 设置默认值键 | 保留现有键（allowDisplaySleep、lid…）；新模块用新命名空间（charging.*、fans.*） |
 | AppModel | 拆成 AppShell + AwakeModule + 共享 services；不保留超级类 |
 | MenuBarView / SettingsView | 重写为壳 + module views；Awake 视觉复用 |
@@ -183,13 +183,13 @@ protocol DecafModule {
 4. **拆 AppModel 造成回归**：P1 纯移动，不改 defaults 键/时序；每步跑 selftest + pmset 断言矩阵。
 5. **风扇写入 root 权限 / 模型差异**：统一 helper 已有 root；clamp + readback；失败回 Auto；用 macfan CLI 对照验证。
 6. **UI 变复杂**：模块切换只显示一个模块内容；设置侧栏；不把多个面板堆在同一个 popover。
-7. **命名/bundle 迁移丢失数据**：先保留 Decaf/现 bundle id/现 helper label；改名放 P5 单独做。
+7. **命名/bundle 迁移丢失数据**：先保留 Stamina/现 bundle id/现 helper label；改名放 P5 单独做。
 
 ## 8. 待你确认（本轮）
 
-1. **产品名/仓库**：统一应用继续叫 **Decaf**、沿用 greatyingzi/decaf 仓库和 com.greatyingzi.decaf bundle id 吗？（先不改名最省事；想改名就放最后专门迁移）
-2. **AlDente**：充电上限迁到 Decaf 后，是否同意先退出/停用 AlDente 的充电限制（甚至卸载），让 Decaf 独占 CH0B？
+1. **产品名/仓库**：统一应用继续叫 **Stamina**、沿用 greatyingzi/stamina 仓库和 com.greatyingzi.stamina bundle id 吗？（先不改名最省事；想改名就放最后专门迁移）
+2. **AlDente**：充电上限迁到 Stamina 后，是否同意先退出/停用 AlDente 的充电限制（甚至卸载），让 Stamina 独占 CH0B？
 3. **Fans 核心范围**：只做 “当前 RPM + Auto + 手动目标 RPM（全部风扇，clamp）”——不做温度/预设/曲线/启动恢复，OK 吗？
 4. **Charging 默认**：Limit ON / stop 85% / resume 80%，OK 吗？
-5. **退出语义**：Decaf 退出/崩溃 → 充电恢复正常、风扇回 Auto、lid 回允许睡（建议），OK 吗？
+5. **退出语义**：Stamina 退出/崩溃 → 充电恢复正常、风扇回 Auto、lid 回允许睡（建议），OK 吗？
 6. **helper v2**：接受升级时再弹一次管理员密码框，然后按 P0→P4 分阶段推进；还是想先只看方案不动代码？

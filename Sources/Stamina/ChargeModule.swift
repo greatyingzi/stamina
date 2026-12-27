@@ -1,0 +1,276 @@
+import Foundation
+import AppKit
+import Combine
+
+/// Charging module: keeps the battery in a chosen band while on AC.
+/// Core only: limit on/off + stop/resume thresholds + status. SMC writes happen in the root helper.
+@MainActor
+final class ChargeModule: ObservableObject {
+    enum Status: Equatable {
+        case off
+        case starting
+        case inactiveBattery
+        case charging
+        case holding
+        case needsHelper
+        case unsupported
+        case error(String)
+    }
+
+    private enum Keys {
+        static let enabled = "charging.enabled"
+        static let stopPercent = "charging.stopPercent"
+        static let resumePercent = "charging.resumePercent"
+    }
+
+    private let defaults: UserDefaults
+    private let helper: HelperClient
+    private var timer: Timer?
+    private var checkInFlight = false
+    private var leaseInFlight = false
+    private var setInFlight = false
+    private var lastOnBattery: Bool?
+    private var allowed = true
+
+    @Published private(set) var enabled: Bool
+    @Published private(set) var stopPercent: Int
+    @Published private(set) var resumePercent: Int
+    @Published private(set) var batteryPercent: Int?
+    @Published private(set) var isOnBattery = false
+    @Published private(set) var isCharging = false
+    @Published private(set) var status: Status = .off
+    @Published private(set) var helperReady = false
+    @Published private(set) var helperVersion: Int?
+    @Published private(set) var helperMessage: String?
+    @Published private(set) var leaseActive = false
+    @Published private(set) var alDenteRunning = false
+    @Published private(set) var lastTransition: String = ""
+
+    init(defaults: UserDefaults = .standard, helper: HelperClient) {
+        self.defaults = defaults
+        self.helper = helper
+
+        self.enabled = defaults.object(forKey: Keys.enabled) as? Bool ?? true
+        let rawStop = defaults.object(forKey: Keys.stopPercent) as? Int ?? 85
+        let stop = min(95, max(50, rawStop))
+        self.stopPercent = stop
+        let rawResume = defaults.object(forKey: Keys.resumePercent) as? Int ?? (stop - 5)
+        self.resumePercent = min(stop - 5, max(40, rawResume))
+
+        helper.addInvalidationHandler { [weak self] in
+            Task { @MainActor in self?.handleInvalidated() }
+        }
+
+        startTimer()
+        refreshNow()
+    }
+
+    private func startTimer() {
+        timer?.invalidate()
+        let t = Timer(timeInterval: 15.0, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.refreshNow() }
+        }
+        t.tolerance = 1.0
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
+    }
+
+    /// Called when the popover/settings opens and by the 15s timer.
+    func refreshNow() {
+        updateBattery()
+        updateAlDente()
+
+        guard enabled else {
+            status = .off
+            return
+        }
+        guard !checkInFlight, !leaseInFlight else { return }
+
+        checkInFlight = true
+        helper.version { [weak self] version in
+            guard let self = self else { return }
+            self.checkInFlight = false
+            self.helperVersion = version
+            self.helperReady = (version ?? 0) >= StaminaHelperConstants.helperVersion
+            if !self.helperReady {
+                self.status = .needsHelper
+                self.helperMessage = version == nil ? "Helper not running or too old — install helper v2." : "Helper v\(version ?? 0) is too old — reinstall helper."
+                return
+            }
+            self.helperMessage = nil
+            if !self.leaseActive {
+                self.acquireChargeLease()
+            } else {
+                self.evaluate()
+            }
+        }
+    }
+
+    private func acquireChargeLease() {
+        guard enabled, helperReady, !leaseActive, !leaseInFlight else { return }
+        leaseInFlight = true
+        helper.acquireChargeLease { [weak self] ok in
+            guard let self = self else { return }
+            self.leaseInFlight = false
+            self.leaseActive = ok
+            if ok {
+                self.allowed = true
+                self.status = .starting
+                self.evaluate()
+            } else {
+                self.status = .needsHelper
+                self.helperMessage = "Could not acquire charge lease."
+            }
+        }
+    }
+
+    func updateBattery() {
+        if let state = BatteryReader.read() {
+            batteryPercent = state.percent
+            isCharging = state.charging
+            isOnBattery = state.onBattery
+        } else {
+            batteryPercent = nil
+            isCharging = false
+            isOnBattery = false
+        }
+    }
+
+    private func updateAlDente() {
+        alDenteRunning = NSWorkspace.shared.runningApplications.contains { $0.bundleIdentifier == "com.apphousekitchen.aldente-pro" }
+    }
+
+    private func evaluate() {
+        guard enabled else { status = .off; return }
+        guard helperReady, leaseActive else { status = .needsHelper; return }
+        guard !setInFlight else { return }
+
+        updateBattery()
+        let onBattery = isOnBattery
+        if onBattery != lastOnBattery {
+            lastOnBattery = onBattery
+            if !onBattery {
+                // Fresh AC connection: default to charging to the upper bound.
+                allowed = true
+            }
+        }
+
+        if onBattery {
+            if !allowed { allowed = true; requestAllowed(true) }
+            status = .inactiveBattery
+            return
+        }
+
+        guard let percent = batteryPercent else {
+            status = .error("Battery level unavailable")
+            return
+        }
+
+        let desired = ChargeModule.nextAllowed(currentAllowed: allowed, percent: percent, stop: stopPercent, resume: resumePercent)
+        if desired != allowed {
+            requestAllowed(desired)
+        }
+        updateStatus()
+    }
+
+    /// Pure hysteresis decision; exposed for self-tests.
+    static func nextAllowed(currentAllowed: Bool, percent: Int, stop: Int, resume: Int) -> Bool {
+        if currentAllowed { return percent < stop }
+        return percent <= resume
+    }
+
+    private func requestAllowed(_ value: Bool) {
+        setInFlight = true
+        helper.setChargingAllowed(value) { [weak self] ok, message in
+            guard let self = self else { return }
+            self.setInFlight = false
+            if ok {
+                self.allowed = value
+                self.helperMessage = nil
+            } else {
+                self.helperMessage = message.isEmpty ? "SMC charging write failed." : message
+            }
+            self.updateStatus()
+        }
+    }
+
+    private func updateStatus() {
+        if !enabled { status = .off; return }
+        if !helperReady || !leaseActive { status = .needsHelper; return }
+        if isOnBattery { status = .inactiveBattery; return }
+        status = allowed ? .charging : .holding
+    }
+
+    private func handleInvalidated() {
+        helperReady = false
+        leaseActive = false
+        status = .needsHelper
+        helperMessage = "Helper connection lost — retrying."
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+            self?.refreshNow()
+        }
+    }
+
+    // MARK: - Settings
+
+    func setEnabled(_ value: Bool) {
+        guard value != enabled else { return }
+        enabled = value
+        defaults.set(value, forKey: Keys.enabled)
+        if value {
+            refreshNow()
+        } else {
+            status = .off
+            if leaseActive {
+                leaseActive = false
+                helper.releaseChargeLease { _ in }
+            }
+            allowed = true
+            helperMessage = nil
+        }
+    }
+
+    func setStopPercent(_ value: Int) {
+        let clamped = min(95, max(50, value))
+        stopPercent = clamped
+        defaults.set(clamped, forKey: Keys.stopPercent)
+        if resumePercent > clamped - 5 {
+            resumePercent = clamped - 5
+            defaults.set(resumePercent, forKey: Keys.resumePercent)
+        }
+        evaluate()
+    }
+
+    func setResumePercent(_ value: Int) {
+        let clamped = min(stopPercent - 5, max(40, value))
+        resumePercent = clamped
+        defaults.set(clamped, forKey: Keys.resumePercent)
+        evaluate()
+    }
+
+    var statusTitle: String {
+        switch status {
+        case .off: return "Limit off"
+        case .starting: return "Starting…"
+        case .inactiveBattery: return "Limit inactive on battery"
+        case .charging: return "Charging to \(stopPercent)%"
+        case .holding: return "Holding · limit \(stopPercent)%"
+        case .needsHelper: return "Charge limit unavailable"
+        case .unsupported: return "Unsupported on this Mac"
+        case .error(let message): return message
+        }
+    }
+
+    var statusDetail: String {
+        switch status {
+        case .off: return "Charging normally."
+        case .starting: return "Connecting to helper…"
+        case .inactiveBattery: return "Plug in AC power to apply the charge limit."
+        case .charging: return "Charges until \(stopPercent)%, then pauses."
+        case .holding: return "Charging paused; resumes below \(resumePercent)%."
+        case .needsHelper: return helperMessage ?? "Reinstall the helper to enable the charge limit."
+        case .unsupported: return "CH0B is not available on this Mac."
+        case .error(let message): return message
+        }
+    }
+}

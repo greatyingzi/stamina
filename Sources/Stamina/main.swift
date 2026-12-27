@@ -6,7 +6,7 @@ import ServiceManagement
 let arguments = CommandLine.arguments
 
 if arguments.contains("--version") {
-    print("Decaf \(DecafVersion.current)")
+    print("Stamina \(StaminaVersion.current)")
     exit(0)
 }
 
@@ -14,7 +14,7 @@ if let index = arguments.firstIndex(of: "--command"), index + 1 < arguments.coun
     let command = arguments[index + 1]
     let parts = command.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
     var components = URLComponents()
-    components.scheme = "decaf"
+    components.scheme = "stamina"
     components.host = parts.first?.lowercased() ?? ""
     if parts.count > 1 {
         let argument = parts[1]
@@ -41,7 +41,7 @@ if let index = arguments.firstIndex(of: "--command"), index + 1 < arguments.coun
 
 if arguments.contains("--diagnose") {
     Task { @MainActor in
-        let model = AppModel()
+        let model = AwakeModule()
         print("bundle: \(Bundle.main.bundleIdentifier ?? "nil")")
         print("SMAppService.mainApp.status: \(SMAppService.mainApp.status.rawValue)")
         print("launchAtLogin: \(model.launchAtLogin)")
@@ -77,7 +77,7 @@ if let index = arguments.firstIndex(of: "--render-preview") {
 }
 
 Task { @MainActor in
-    let others = NSRunningApplication.runningApplications(withBundleIdentifier: DecafConstants.bundleIdentifier)
+    let others = NSRunningApplication.runningApplications(withBundleIdentifier: StaminaConstants.bundleIdentifier)
         .filter { $0.processIdentifier != getpid() }
     if !others.isEmpty {
         exit(0)

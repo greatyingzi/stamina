@@ -1,11 +1,11 @@
-# Decaf · v0.1 设计变更 R2（合盖不休眠 + 不动屏幕/锁屏 + 个人配置为默认）
+# Stamina · v0.1 设计变更 R2（合盖不休眠 + 不动屏幕/锁屏 + 个人配置为默认）
 
 > 状态：**已确认、落地中**。本文件是 R1 设计稿（[design-v0.1.md](design-v0.1.md)）的增量变更；未提到的部分沿用 R1。
 > 2026-12-27
 
 ## 1. 已确认的决定
 
-- 名字 **Decaf**，暖咖啡色 + 中性系统底。
+- 名字 **Stamina**，暖咖啡色 + 中性系统底。
 - v0.1 范围确认：会话开关、7 档时长、允许屏幕休眠（可切 Caffeine 模式）、右键菜单、倒计时、登录自启、启动时会话、低电量停止、合盖不休眠。
 - 最低系统 **macOS 13 Ventura**；Swift + SwiftUI/AppKit，适配 26 的浅/深色。
 - **个人配置成为默认**：登录自启 ON、启动时自动开始会话 ON、默认时长 ∞、允许屏幕休眠 ON；另外低电量 20% 停止 ON、菜单栏倒计时 ON、合盖不休眠 ON。
@@ -34,7 +34,7 @@
 
 ~~~text
 ┌──────────────────────────────────────────┐
-│  ▣  Decaf                           ⚙   │
+│  ▣  Stamina                           ⚙   │
 │     Screen off is fine. Sleep is not.    │
 │                                          │
 │  ┌────────────────────────────────────┐  │
@@ -71,7 +71,7 @@
 - Behavior 的 “Display & lid” 区：
   - Let the display sleep during a session — 开关 ON。
   - Keep awake with the lid closed — 开关 ON。
-  - 说明：合盖时屏幕可息屏/锁屏，Mac 保持清醒；Decaf 从不强制息屏、点亮屏幕或锁屏。
+  - 说明：合盖时屏幕可息屏/锁屏，Mac 保持清醒；Stamina 从不强制息屏、点亮屏幕或锁屏。
   - Lid helper 状态行：checkmark “Lid helper: running” 或 warning “Lid helper: not running” + “Install lid helper…” 按钮（一次管理员批准）。
   - 安装说明：“One-time administrator approval. The helper is a small root daemon that only toggles the system sleep flag (pmset disablesleep). It never changes display or lock state.”
   - helper 错误显示橙色小字。
@@ -82,8 +82,8 @@
 
 | 设置 | 默认 |
 |---|---|
-| Launch Decaf at login | ON |
-| Start a session when Decaf launches | ON |
+| Launch Stamina at login | ON |
+| Start a session when Stamina launches | ON |
 | Default duration | ∞ (Indefinite) |
 | Show remaining time in the menu bar | ON |
 | Let the display sleep | ON |
@@ -92,8 +92,8 @@
 
 ## 6. 验收补充
 
-- 会话 ON + 两开关 ON：pmset -g assertions 有 Decaf 的 PreventUserIdleSystemSleep 和 PreventSystemSleep；无 PreventUserIdleDisplaySleep。
-- 会话 ON + Let display sleep OFF：出现 Decaf 的 PreventUserIdleDisplaySleep。
+- 会话 ON + 两开关 ON：pmset -g assertions 有 Stamina 的 PreventUserIdleSystemSleep 和 PreventSystemSleep；无 PreventUserIdleDisplaySleep。
+- 会话 ON + Let display sleep OFF：出现 Stamina 的 PreventUserIdleDisplaySleep。
 - 会话 ON + Lid awake OFF：没有 PreventSystemSleep；lid helper 不持 lease。
 - helper 运行：会话 + lid ON 时 pmset -g 的 SleepDisabled=1（helper 持 lease）；Stop 后 SleepDisabled=0；helper 重启时 pending journal 会先恢复 0；应用崩溃/连接断开时 invalidation 释放。
 - 程序没有任何锁屏/强制息屏调用。

@@ -9,7 +9,7 @@ enum SettingsTab: String, CaseIterable, Identifiable, Hashable {
 }
 
 @MainActor
-final class AppModel: ObservableObject {
+final class AwakeModule: ObservableObject {
 
     private enum Keys {
         static let allowDisplaySleep = "allowDisplaySleep"
@@ -62,7 +62,7 @@ final class AppModel: ObservableObject {
 
     @Published var selectedSettingsTab: SettingsTab = .general
 
-    init(defaults: UserDefaults = .standard, lidController: LidAwakeControlling = LidHelperClient()) {
+    init(defaults: UserDefaults = .standard, lidController: LidAwakeControlling = HelperClient()) {
         self.defaults = defaults
         self.lidController = lidController
 
@@ -78,8 +78,8 @@ final class AppModel: ObservableObject {
 
         self.updateBattery()
 
-        if let client = lidController as? LidHelperClient {
-            client.onConnectionInvalidated = { [weak self] in
+        if let client = lidController as? HelperClient {
+            client.addInvalidationHandler { [weak self] in
                 Task { @MainActor in
                     guard let self = self else { return }
                     self.lidLeaseActive = false

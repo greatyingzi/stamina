@@ -16,12 +16,12 @@ final class SleepAssertionController {
     ///   fallback. Lid-close protection on battery is provided by the privileged lid helper.
     func activate(allowDisplaySleep: Bool, preventLidSleep: Bool) {
         release()
-        createAssertion(idleSystemType, reason: "Decaf is keeping the Mac awake")
+        createAssertion(idleSystemType, reason: "Stamina is keeping the Mac awake")
         if preventLidSleep {
-            createAssertion(systemSleepType, reason: "Decaf keeps the Mac awake while the lid is closed")
+            createAssertion(systemSleepType, reason: "Stamina keeps the Mac awake while the lid is closed")
         }
         if !allowDisplaySleep {
-            createAssertion(idleDisplayType, reason: "Decaf is keeping the display awake")
+            createAssertion(idleDisplayType, reason: "Stamina is keeping the display awake")
         }
     }
 

@@ -2,20 +2,20 @@
 import PackageDescription
 
 let package = Package(
-    name: "Decaf",
+    name: "Stamina",
     platforms: [.macOS(.v13)],
     products: [
-        .executable(name: "Decaf", targets: ["Decaf"]),
-        .executable(name: "DecafHelper", targets: ["DecafHelper"]),
+        .executable(name: "Stamina", targets: ["Stamina"]),
+        .executable(name: "StaminaHelper", targets: ["StaminaHelper"]),
     ],
     targets: [
         .executableTarget(
-            name: "Decaf",
-            path: "Sources/Decaf"
+            name: "Stamina",
+            path: "Sources/Stamina"
         ),
         .executableTarget(
-            name: "DecafHelper",
-            path: "Sources/DecafHelper"
+            name: "StaminaHelper",
+            path: "Sources/StaminaHelper"
         ),
     ]
 )

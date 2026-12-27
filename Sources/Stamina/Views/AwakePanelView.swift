@@ -1,10 +1,8 @@
 import SwiftUI
 
-struct MenuBarView: View {
-    @ObservedObject var model: AppModel
-
-    var onOpenSettings: () -> Void
-    var onQuit: () -> Void
+/// Awake module's core panel (rendered inside PopoverRootView).
+struct AwakePanelView: View {
+    @ObservedObject var model: AwakeModule
 
     private static let timeFormatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -13,44 +11,8 @@ struct MenuBarView: View {
         return formatter
     }()
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            header
-            statusCard
-            durationSection
-            displaySleepRow
-            lidAwakeRow
-            footer
-        }
-        .padding(18)
-        .frame(width: 336, height: 444)
-        .background(DecafBackground())
-    }
-
-    private var header: some View {
-        HStack(spacing: 11) {
-            DecafLogo(size: 40)
-            VStack(alignment: .leading, spacing: 1) {
-                Text("Decaf")
-                    .font(.system(size: 20, weight: .bold, design: .rounded))
-                Text("Screen off is fine. Sleep is not.")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(.secondary)
-            }
-            Spacer(minLength: 8)
-            Button(action: onOpenSettings) {
-                Image(systemName: "gearshape")
-                    .font(.system(size: 14, weight: .medium))
-            }
-            .buttonStyle(IconButtonStyle())
-            .help("Settings")
-        }
-    }
-
     private var statusSubtitle: String {
-        if !model.isActive {
-            return "Display can sleep."
-        }
+        if !model.isActive { return "Display can sleep." }
         if model.endDate != nil {
             let left = DurationOption.formatCountdown(model.remainingSeconds ?? 0)
             return "\(left) left"
@@ -63,6 +25,15 @@ struct MenuBarView: View {
             return "ends \(Self.timeFormatter.string(from: endDate)) · tap to restart"
         }
         return "tap to restart"
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            statusCard
+            durationSection
+            displaySleepRow
+            lidAwakeRow
+        }
     }
 
     private var statusCard: some View {
@@ -97,7 +68,7 @@ struct MenuBarView: View {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .fill(
                     active
-                        ? AnyShapeStyle(LinearGradient(colors: [Color.decafActiveTop, Color.decafActiveBottom], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        ? AnyShapeStyle(LinearGradient(colors: [Color.staminaActiveTop, Color.staminaActiveBottom], startPoint: .topLeading, endPoint: .bottomTrailing))
                         : AnyShapeStyle(Color.primary.opacity(0.06))
                 )
         )
@@ -128,7 +99,7 @@ struct MenuBarView: View {
                     Button(option.title) {
                         model.start(durationID: option.id)
                     }
-                    .buttonStyle(DecafChipButtonStyle(selected: model.isActive && model.activeDurationID == option.id))
+                    .buttonStyle(StaminaChipButtonStyle(selected: model.isActive && model.activeDurationID == option.id))
                 }
             }
         }
@@ -138,11 +109,11 @@ struct MenuBarView: View {
         HStack(spacing: 10) {
             ZStack {
                 RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(Color.decafCaramel.opacity(0.14))
+                    .fill(Color.staminaCaramel.opacity(0.14))
                     .frame(width: 30, height: 30)
                 Image(systemName: "moon.fill")
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color.decafCaramel)
+                    .foregroundStyle(Color.staminaCaramel)
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text("Let the display sleep")
@@ -154,7 +125,7 @@ struct MenuBarView: View {
                     .minimumScaleFactor(0.8)
             }
             Spacer(minLength: 4)
-            DecafSwitch(
+            StaminaSwitch(
                 isOn: Binding(
                     get: { model.allowDisplaySleep },
                     set: { model.setAllowDisplaySleep($0) }
@@ -170,19 +141,13 @@ struct MenuBarView: View {
     }
 
     private var lidSubtitle: String {
-        if !model.keepAwakeWithLidClosed {
-            return "Lid close sleeps the Mac."
-        }
-        if model.lidHelperAvailable == false {
-            return model.lidHelperMessage ?? "Lid helper is not running."
-        }
+        if !model.keepAwakeWithLidClosed { return "Lid close sleeps the Mac." }
+        if model.lidHelperAvailable == false { return model.lidHelperMessage ?? "Lid helper is not running." }
         return "Lid closed: Mac stays awake."
     }
 
     private var lidSubtitleColor: Color {
-        if model.keepAwakeWithLidClosed && model.lidHelperAvailable == false {
-            return .orange
-        }
+        if model.keepAwakeWithLidClosed && model.lidHelperAvailable == false { return .orange }
         return .secondary
     }
 
@@ -190,11 +155,11 @@ struct MenuBarView: View {
         HStack(spacing: 10) {
             ZStack {
                 RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(Color.decafCaramel.opacity(0.14))
+                    .fill(Color.staminaCaramel.opacity(0.14))
                     .frame(width: 30, height: 30)
                 Image(systemName: "laptopcomputer")
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color.decafCaramel)
+                    .foregroundStyle(Color.staminaCaramel)
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text("Keep awake with lid closed")
@@ -208,7 +173,7 @@ struct MenuBarView: View {
                     .minimumScaleFactor(0.8)
             }
             Spacer(minLength: 4)
-            DecafSwitch(
+            StaminaSwitch(
                 isOn: Binding(
                     get: { model.keepAwakeWithLidClosed },
                     set: { model.setKeepAwakeWithLidClosed($0) }
@@ -222,35 +187,6 @@ struct MenuBarView: View {
                 .fill(Color.primary.opacity(0.04))
         )
     }
-
-    private var footer: some View {
-        HStack(spacing: 8) {
-            Text("Screen & lock follow macOS.")
-                .font(.system(size: 10.5))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-            Spacer(minLength: 4)
-            Button("Quit") {
-                onQuit()
-            }
-            .buttonStyle(.plain)
-            .font(.system(size: 11.5))
-            .foregroundStyle(.secondary)
-        }
-        .padding(.top, 2)
-    }
-}
-
-private struct IconButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .foregroundStyle(.secondary)
-            .frame(width: 28, height: 28)
-            .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(Color.primary.opacity(configuration.isPressed ? 0.14 : 0.06))
-            )
-    }
 }
 
 private struct StatusCardButtonStyle: ButtonStyle {
@@ -259,13 +195,10 @@ private struct StatusCardButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(active ? Color.decafEspresso : Color.white)
+            .foregroundStyle(active ? Color.staminaEspresso : Color.white)
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
-            .background(
-                Capsule()
-                    .fill(active ? Color.white.opacity(0.92) : Color.decafAccentStrong)
-            )
+            .background(Capsule().fill(active ? Color.white.opacity(0.92) : Color.staminaAccentStrong))
             .opacity(configuration.isPressed ? 0.82 : 1)
     }
 }

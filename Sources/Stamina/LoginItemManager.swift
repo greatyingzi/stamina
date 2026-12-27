@@ -1,10 +1,10 @@
 import Foundation
 
-/// Starts Decaf at login with a per-user LaunchAgent.
+/// Starts Stamina at login with a per-user LaunchAgent.
 /// SMAppService.mainApp is unreliable for ad-hoc-signed, non-notarized builds
 /// (it reports .notFound here), while ~/Library/LaunchAgents needs no approval.
 enum LoginItemManager {
-    static let label = "com.greatyingzi.decaf.login"
+    static let label = "com.greatyingzi.stamina.login"
 
     static var plistURL: URL {
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/LaunchAgents/\(label).plist")
@@ -17,9 +17,9 @@ enum LoginItemManager {
     /// Returns an error message, or nil on success.
     static func enable() -> String? {
         let appPath = Bundle.main.bundlePath
-        let executable = appPath + "/Contents/MacOS/Decaf"
+        let executable = appPath + "/Contents/MacOS/Stamina"
         guard FileManager.default.isExecutableFile(atPath: executable) else {
-            return "Decaf's executable is missing. Move Decaf.app to /Applications and try again."
+            return "Stamina's executable is missing. Move Stamina.app to /Applications and try again."
         }
 
         let xml = """

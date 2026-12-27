@@ -36,7 +36,7 @@ enum SelfTests {
 
     static func run() -> Int {
         failures = 0
-        print("Decaf self-tests")
+        print("Stamina self-tests")
 
         check(DurationOption.formatCountdown(0) == "0s", "countdown 0s")
         check(DurationOption.formatCountdown(59) == "59s", "countdown 59s")
@@ -46,13 +46,13 @@ enum SelfTests {
         check(DurationOption.formatCountdown(86400) == "1d", "countdown 1d")
         check(DurationOption.option(for: "not-a-preset").id == "indefinite", "unknown duration falls back to indefinite")
 
-        let suiteName = "com.greatyingzi.decaf.selftest.\(UUID().uuidString)"
+        let suiteName = "com.greatyingzi.stamina.selftest.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
         defaults.removePersistentDomain(forName: suiteName)
         defer { defaults.removePersistentDomain(forName: suiteName) }
 
         let lid = SelfTestLidController()
-        let model = AppModel(defaults: defaults, lidController: lid)
+        let model = AwakeModule(defaults: defaults, lidController: lid)
 
         check(model.allowDisplaySleep, "default: display may sleep")
         check(model.showCountdownInMenuBar, "default: menu bar countdown")
@@ -99,7 +99,7 @@ enum SelfTests {
         model.refreshLidHelperStatus()
         check(model.lidHelperAvailable == true && model.lidHelperMessage == nil, "helper ping success")
 
-        // Assertion controller matrix (independent of AppModel).
+        // Assertion controller matrix (independent of AwakeModule).
         let controller = SleepAssertionController()
         controller.activate(allowDisplaySleep: true, preventLidSleep: false)
         check(controller.count == 1, "assertion matrix: idle only")
@@ -111,7 +111,7 @@ enum SelfTests {
         check(controller.count == 0, "assertion matrix: released")
 
         // Lid policy journal with a fake pmset runner.
-        let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent("decaf-selftest-\(UUID().uuidString)")
+        let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent("stamina-selftest-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: tempDir) }
         var commands: [String] = []
@@ -125,6 +125,14 @@ enum SelfTests {
         check(policy.restorePendingIfNeeded() && !policy.hasPendingRestore && commands == ["1", "0", "0"], "policy restores pending lease at startup")
         let failingPolicy = LidSleepPolicy(pendingURL: tempDir.appendingPathComponent("pending"), runPmset: { _ in false })
         check(!failingPolicy.enable() && !failingPolicy.hasPendingRestore, "failed enable leaves no pending journal")
+
+        // Charge-limit hysteresis (85 stop / 80 resume).
+        check(ChargeModule.nextAllowed(currentAllowed: true, percent: 84, stop: 85, resume: 80), "charge: 84% < stop 85 stays allowed")
+        check(!ChargeModule.nextAllowed(currentAllowed: true, percent: 85, stop: 85, resume: 80), "charge: at stop 85% inhibit")
+        check(!ChargeModule.nextAllowed(currentAllowed: false, percent: 81, stop: 85, resume: 80), "charge: 81% > resume 80 stays inhibited")
+        check(ChargeModule.nextAllowed(currentAllowed: false, percent: 80, stop: 85, resume: 80), "charge: at resume 80% allow")
+        check(!ChargeModule.nextAllowed(currentAllowed: false, percent: 82, stop: 85, resume: 80), "charge: 82% in band keeps inhibited state (hysteresis)")
+        check(ChargeModule.nextAllowed(currentAllowed: true, percent: 82, stop: 85, resume: 80), "charge: 82% in band keeps allowed state (hysteresis)")
 
         print(failures == 0 ? "ALL SELF-TESTS PASSED" : "\(failures) SELF-TEST(S) FAILED")
         return failures

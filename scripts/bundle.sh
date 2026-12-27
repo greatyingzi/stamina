@@ -2,8 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VERSION="${VERSION:-0.1.1}"
-APP_NAME="Decaf"
+VERSION="${VERSION:-0.2.0}"
+APP_NAME="Stamina"
 DIST="dist"
 APP="$DIST/$APP_NAME.app"
 
@@ -12,11 +12,11 @@ swift build -c release
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-cp .build/release/Decaf "$APP/Contents/MacOS/Decaf"
-cp .build/release/DecafHelper "$APP/Contents/MacOS/DecafHelper"
-cp resources/com.greatyingzi.decaf.helper.plist "$APP/Contents/Resources/"
+cp .build/release/Stamina "$APP/Contents/MacOS/Stamina"
+cp .build/release/StaminaHelper "$APP/Contents/MacOS/StaminaHelper"
+cp resources/com.greatyingzi.stamina.helper.plist "$APP/Contents/Resources/"
 cp resources/install-helper.sh "$APP/Contents/Resources/install-helper.sh"
-chmod +x "$APP/Contents/MacOS/Decaf" "$APP/Contents/MacOS/DecafHelper" "$APP/Contents/Resources/install-helper.sh"
+chmod +x "$APP/Contents/MacOS/Stamina" "$APP/Contents/MacOS/StaminaHelper" "$APP/Contents/Resources/install-helper.sh"
 
 if [ -f assets/AppIcon.icns ]; then
   cp assets/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
@@ -30,17 +30,17 @@ cat > "$APP/Contents/Info.plist" <<EOF
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>Decaf</string>
+	<string>Stamina</string>
 	<key>CFBundleExecutable</key>
-	<string>Decaf</string>
+	<string>Stamina</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.greatyingzi.decaf</string>
+	<string>com.greatyingzi.stamina</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Decaf</string>
+	<string>Stamina</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -65,10 +65,10 @@ cat > "$APP/Contents/Info.plist" <<EOF
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>Decaf</string>
+			<string>Stamina</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>decaf</string>
+				<string>stamina</string>
 			</array>
 		</dict>
 	</array>
@@ -78,8 +78,8 @@ EOF
 
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
-codesign --force --sign - "$APP/Contents/MacOS/DecafHelper" >/dev/null
-codesign --force --sign - "$APP/Contents/MacOS/Decaf" >/dev/null
+codesign --force --sign - "$APP/Contents/MacOS/StaminaHelper" >/dev/null
+codesign --force --sign - "$APP/Contents/MacOS/Stamina" >/dev/null
 codesign --force --sign - "$APP" >/dev/null
 codesign --verify --deep --strict --verbose=2 "$APP" 2>&1 | tail -2
 

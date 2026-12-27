@@ -15,6 +15,6 @@ jobs:
       - name: Build
         run: swift build
       - name: Self-tests
-        run: .build/debug/Decaf --selftest
+        run: .build/debug/Stamina --selftest
       - name: Bundle
         run: ./scripts/bundle.sh

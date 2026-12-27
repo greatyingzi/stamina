@@ -1,37 +1,37 @@
-cask "decaf" do
+cask "stamina" do
   version "{{VERSION}}"
   sha256 "{{SHA256}}"
 
-  url "https://github.com/greatyingzi/decaf/releases/download/v#{version}/Decaf-#{version}.zip"
-  name "Decaf"
+  url "https://github.com/greatyingzi/stamina/releases/download/v#{version}/Stamina-#{version}.zip"
+  name "Stamina"
   desc "Menu bar keep-awake app that lets the display sleep and lock"
-  homepage "https://github.com/greatyingzi/decaf"
+  homepage "https://github.com/greatyingzi/stamina"
 
   livecheck do
     url :url
     strategy :github_latest
   end
 
-  app "Decaf.app"
+  app "Stamina.app"
 
   caveats <<~EOS
-    Decaf is ad-hoc signed rather than notarised, so macOS quarantines it and
+    Stamina is ad-hoc signed rather than notarised, so macOS quarantines it and
     the first launch needs one approval:
 
-      xattr -dr com.apple.quarantine /Applications/Decaf.app
+      xattr -dr com.apple.quarantine /Applications/Stamina.app
 
     After the first launch, install the one-time lid helper from
     Settings → Behavior → Install lid helper… (administrator password), or run:
 
-      sudo /Applications/Decaf.app/Contents/Resources/install-helper.sh
+      sudo /Applications/Stamina.app/Contents/Resources/install-helper.sh
 
     Uninstall: use the commands in the project README; the lid helper lives at
-    /Library/LaunchDaemons/com.greatyingzi.decaf.helper.plist and is root-owned.
+    /Library/LaunchDaemons/com.greatyingzi.stamina.helper.plist and is root-owned.
   EOS
 
   zap trash: [
-    "~/Library/Preferences/com.greatyingzi.decaf.plist",
-    "~/Library/LaunchAgents/com.greatyingzi.decaf.login.plist",
-    "~/Library/Application Support/Decaf",
+    "~/Library/Preferences/com.greatyingzi.stamina.plist",
+    "~/Library/LaunchAgents/com.greatyingzi.stamina.login.plist",
+    "~/Library/Application Support/Stamina",
   ]
 end
