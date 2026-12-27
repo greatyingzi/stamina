@@ -46,6 +46,6 @@ xattr -dr com.apple.quarantine /Applications/Stamina.app
 
 ## Promo
 
-- 18 s 1920×1080 promo motion piece: Stamina-promo.mp4 (attached to this release; 30 fps, H.264/AAC, −14.7 LUFS) and poster.png.
+- 16 s 1920×1080 UI-first promo: Stamina-promo.mp4 (attached to this release; 30 fps, H.264/AAC, −14.7 LUFS) and poster.png.
 - Source, stills, storyboard, 3-direction board and the 10-item QA gate: docs/promo/.
-- The cut is a designed PPT-style 3D transition piece, not a click recording: Awake → Charging → Fans → one Settings window → landing.
+- The cut is an ordinary app-launch style piece: real UI screenshots on a light canvas, slow push-ins, card tilts/slides and page flips; clean C–G–Am–F pop score. Not a click recording.

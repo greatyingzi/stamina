@@ -1,66 +1,72 @@
-# Stamina promo — QA & delivery
+# Stamina promo v2 — QA & delivery
 
-**Deliverable:** Stamina-promo.mp4 · 18.00 s · 1920×1080 (16:9) · 30 fps · H.264 yuv420p (BT.709, tv range) + AAC stereo 48 kHz 192 kbps · 8.7 MB · +faststart.
-**First frame:** poster.png / poster.jpg (also poster-90.png thumbnail). **Last frame:** brand landing with three module cards.
-**No click recording:** all motion is designed in the edit as PPT-like transitions between product screens, as requested; the screens are the actual SwiftUI renders of the app (docs/app-preview-v3).
+**Deliverable:** Stamina-promo.mp4 · 16.00 s · 480 frames · 30 fps · 1920×1080 (16:9) · H.264 yuv420p (BT.709, tv range) + AAC stereo 48 kHz 192 kbps · 6.5 MB · +faststart.
+**First frame:** poster.png (brand open). **Last frame:** three-card brand end card.
+**Brief:** the familiar app/website promo made from ordinary UI screenshots — gentle push-ins, parallax, 3D card tilt, slide/scale transitions, small captions — with a clean soundtrack. Not a click recording.
 
-## What is in the cut
+## What changed from v1 (after feedback)
 
-| Time | Beat | Transition in / out |
-|---|---|---|
-| 0.0–2.4 | Brand hook: S mark, Stamina, Keep your Mac going. | in: settle from slight tilt; out: 74° Y rotate + scale 0.64 |
-| 2.1–5.7 | Awake: “Screen can sleep. Mac stays awake.” | incoming 72° Y plane; outgoing −86° Y with Z twist and shrink |
-| 5.4–9.2 | Charging: “Stop at 85. Resume at 80.” | incoming +82°; outgoing −112° Y + −11° Z (the requested twist/shrink) |
-| 9.0–12.8 | Fans: “Auto. Or exactly your RPM.” | incoming from 118°; outgoing +86° Y and Z twist |
-| 12.5–16.4 | Settings window: “One app. Three jobs.”; Awake → Charging → Fans tab pages flip in 3D | popover turns out right; window turns in from left; pages flip Y ±72° |
-| 16.4–18.0 | Landing: Stamina + three module cards; MIT · No telemetry | hold, slow drift, cards stagger in with soft overshoot |
+- **“音乐挺诡异” → clean pop/tech score.** v1 was a minor-key pad with a detuned low drone and long sweeps. v2 is C–G–Am–F–C at 96 BPM: plucked 8th-note arpeggio, soft kick, light shaker, warm pad/bass, short whoosh/impact/chime accents. No drone, no mysterious minor pad.
+- **“这个效果…” → UI-first Light Table.** v1 was a dark stage with giant display slogans, full-screen 80–112° plane rotations and long ghosting. v2 uses a mist-white canvas, the real app screenshot as the biggest/cleanest object, short captions on the left, and the standard promo motion kit: slow push-in, parallax, card tilt, slide-in/scale-down exit, page flips inside the Settings window.
+- **v1 full-screen spin/mirror removed.** Screens do not rotate 80–112°; only the card tilts ±30–45° and scales on entry/exit. Backface hidden; transitions staggered so copy does not double-expose for long.
+- **Settings page blank fixed:** first tab page starts 11.72 s while the window enters 11.40–12.05; window is never an empty white frame. Fans tab stays on screen through the window exit.
+
+## Cut
+
+| Time | Beat | Caption | Motion |
+|---|---|---|---|
+| 0.0–1.9 | Brand | Stamina · Keep your Mac going. | gentle rise / icon snap |
+| 1.8–5.35 | Awake | Screen can sleep. Mac stays awake. | card tilts in from right, slow push-in, tilts/shrinks out left |
+| 5.25–8.45 | Charging | Stop at 85. Resume at 80. | card enters from the back-right, slow zoom, twist/shrink out |
+| 8.35–11.42 | Fans | Auto. Or exactly your RPM. | card enters from the back-left, slow push-in, slide out |
+| 11.4–14.15 | Settings window | One app. Three jobs. + Switch tabs. The frame stays. | window rotates up and zooms in; Awake → Charging → Fans pages flip Y ±30° |
+| 14.15–16.0 | Landing | Stamina · Awake. Charged. Cool. · MIT · No telemetry | cards fan in, hold |
 
 ## Technical checks
 
-- ffprobe: **540 video frames**, **30/1 fps**, 1920×1080, h264, **yuv420p**, color_range tv, color_space bt709; 18.000000 s; AAC 48 kHz stereo, 845 audio frames; decode test clean; no blackdetect hits.
-- Audio: synthesized stereo score at 48 kHz; measured integrated loudness **−14.68 LUFS**, true peak **−1.49 dBTP**, LRA 1.8 LU; no clipping; fade-in/out; whooshes and impacts aligned to the transitions.
-- Silent-first: on-screen typography carries the story; captions also available as Stamina-promo.srt.
-- 90px check: poster-90.png still reads the S mark + “Stamina”; the tagline is secondary at that size (expected).
-- First frame is the cover; last frame is a complete end card (not black).
-- No third-party images in the video: all screenshots are our own app renders, icon from assets/AppIcon-1024.png; the reference board uses external links only.
+- ffprobe: **480 video frames**, **30/1 fps**, 1920×1080, h264, **yuv420p**, color_range tv, color_space bt709; 16.000000 s; AAC 48 kHz stereo, 751 frames; bitrate ~3.4 Mbps; decode clean.
+- Audio: measured **−14.67 LUFS**, true peak **−1.52 dBTP**, LRA 1.2 LU; no clipping; clean fade-in/out.
+- blackdetect: no hits > 0.1 s; first frame is the poster; last frame is a complete end card.
+- 90px poster: S mark + “Stamina” readable; tagline/eyebrow are secondary at that size.
+- All screenshots are our own v0.2.3 SwiftUI renders (docs/app-preview-v3); icon is assets/AppIcon-1024.png; no third-party images in the cut. Reference board uses external links.
 
 ## 10-item gate (video + general)
 
 | # | Item | Score | Evidence |
 |---|---|---:|---|
-| 1 | Reference & identity | 4 | Apple/Linear/Raycast motion references in reference-board.md; Volt & Ink forest stage, S mark, one lime accent; no Caffeine cues |
-| 2 | 3s hook / 2s readability | 4 | poster frame is title + tagline; first UI beat arrives at 2.5 s; every beat has one claim left / one UI plane right |
-| 3 | Craft / geometry | 4 | real app UI panels as 3D planes; perspective 2400 px; consistent typography and pill language; custom window chrome |
-| 4 | Color / type / layout | 4 | only deep forest + off-white + volt; SF Pro / Rounded / mono stack; 8pt grid-derived spacing; AA text contrast inherited from UI |
-| 5 | Light / space / depth | 4 | radial forest key, lime glow behind cards, orbit rings, particle field, vignette, contact shadows; background is not a flat gradient |
-| 6 | Density / content / scale | 4 | real Awake 1h, Charging 90% holding 85/80, Fans 1200 rpm + 3000 target, settings tabs; real feature claims; no fake data |
-| 7 | Motion / system | 4 | one active move per beat; cubic ease-in/out; Z overshoot; 40–100 ms stagger; backface hidden prevents mirrored text; pages flip and release |
-| 8 | Finish / packaging | 4 | fixed HUD, end card, 5 stills, poster, contact sheet, SRT, waveform, source scripts; no placeholders/typos |
-| 9 | Accessibility / performance | 4 | 1080p30 H.264/AAC web-safe; captions SRT; motion readable silent; 8.7 MB; no 9:16 version yet |
-| 10 | Narrative / landing | 4 | hook → Awake → Charging → Fans → one window → Awake/Charged/Cool; clear MIT/no telemetry footer |
+| 1 | Reference & identity | 4 | Linear/Notion/Apple/Things UI-first references; Volt & Ink on a light canvas; one lime accent; no coffee cues |
+| 2 | 3s hook / 2s readability | 4 | brand frame instantly reads Stamina + tagline; first UI beat at 2.0 s; every feature beat = screenshot + one claim |
+| 3 | Craft / geometry | 4 | real popover and Settings renders at 2×, custom light window chrome, round cards, soft shadows; consistent pills and type |
+| 4 | Color / type / layout | 4 | mist white / forest ink / volt lime; SF Pro Display + Rounded + mono; 8pt spacing; captions max two lines |
+| 5 | Light / space / depth | 4 | soft lime key, blur blobs, faint orbit rings, ghost S, particle drift, card contact shadows, vignette; not a flat gradient |
+| 6 | Density / content / scale | 4 | real Awake 1h, Charging 90% holding 85/80, Fans 1200 rpm + 3000 target, Settings tabs; no lorem; UI is the hero |
+| 7 | Motion / system | 4 | ease-out entry / ease-in exit, slight Z tilt, scale-down exit, 3–5% push-in, staggered copy/cards, page flip; no click recording |
+| 8 | Finish / packaging | 4 | fixed HUD, clean end card, 6 stills, poster, contact sheet, SRT, waveform; no placeholders / typos / black frames |
+| 9 | Accessibility / performance | 4 | 1080p30 H.264/AAC web-safe, 6.5 MB, captions SRT, readable silent; no 9:16 or 60 fps master |
+| 10 | Narrative / landing | 4 | hook → Awake → Charging → Fans → one window → Awake. Charged. Cool.; clear MIT/no telemetry footer |
 
-**Average 4.0 / 5.0; no item ≤2.** Verdict: publishable promo for v0.2.3. Not 5/5: gaps below.
+**Average 4.0 / 5.0; no item ≤2.** Verdict: publishable v2 for v0.2.3. Not 5/5: gaps below.
 
 ## 50:50 / critique rounds
 
-- **Reference vs result:** compared against Apple product-film pacing (single claim, dark stage), Linear (ink planes + type), Raycast (focal card/spotlight) and Arc (spatial transitions). We borrowed the large-claim-left / 3D-plane-right composition and slow drift; we avoided macro photography, hard cuts and random glitch. Our version is more literal PPT-like than Apple's camera language.
-- **Round 1 (ugly list):** (a) back-facing screens showed mirrored type mid-rotation; (b) settings window showed a pale blank card on entry and a dark blank window on exit; (c) final title overlapped “One app. Three jobs.” during the handoff.
-- **Fixes:** backface-visibility hidden on planes; window content dark until its page is live, pages timed to enter/exit within the window fade, Fans tab held through exit; staggered the final in after the window out; final mini cards start earlier with overshoot; charger/fans copy ghost overlap reduced by staggering in/out.
-- **Round 2:** 90px poster holds; 1-second contact sheet reads as a single sequence; final handoff is clean; the brief ghost overlap at 5.5/9.0/12.5 s reads as a card-turn, not a layout break. Kept.
+- **Reference vs result:** Linear/Notion/Apple/Things family — soft canvas + large product screenshot + short captions + slow camera; ours is lighter and calmer than Arc/Raycast, less “stage” than Apple hardware films. Compared with v1, the screenshot is now the hero, text is secondary, and no giant display type.
+- **Round 1 (v1 feedback):** ① soundtrack read as eerie (minor pad, detuned drone, long sweeps); ② dark stage + giant slogan + full-screen rotation read as a title sequence, not an ordinary app promo; ③ copy ghosting during full-screen transitions.
+- **Round 2 (v2 fixes):** light UI-first stage; screenshot dominant; short captions; card-only tilt/slide/scale; shorter staggered transitions; clean major-key 96 BPM score; settings pages started inside the window so no blank frame.
+- **Round 3:** full-resolution stills and contact sheet read as one normal app promo; no black frames; final handoff clean. Kept.
 - **Known gaps (≤3 + 1):**
   1. Only 16:9, 30 fps; no 9:16 cut or 60 fps master.
-  2. Score is synthesized (pad + whoosh/impact + chimes); no voiceover or third-party licensed music.
-  3. Product screens are SwiftUI renders (exact states), not a live click capture; screen was locked. This matches the “PPT motion, not click recording” brief.
-  4. Brief overlapping copy on transition frames is inherent to the requested rotating-screen style; can be reduced further with longer holds if preferred.
+  2. Score is synthesized (plucked arpeggio + kick/shaker + pad); no voiceover or licensed music.
+  3. UI screens are exact SwiftUI renders, not a live click capture (screen was locked) — matches the “screenshot motion, not click recording” brief.
+  4. One mid-flip frame in Settings (around 12.6 s) shows both tab pages; it is the 0.3 s horizontal flip, not a layout glitch.
 
 ## Artifacts
 
-- `Stamina-promo.mp4` — final cut
-- `poster.png` / `poster.jpg` / `poster-90.png` — first frame and thumbnail
-- `stills/` — 6 full-resolution keyframes: brand, awake, charging, fans, settings, final
-- `contact-sheet.jpg` — 37 frames every 0.5 s
-- `Stamina-promo.srt` — transcript
-- `soundtrack.wav` + `waveform.png` — audio source and waveform
-- `promo.html`, `render.mjs`, `make-audio.mjs` — reproducible source
-- `reference-board.md`, `storyboard.md`, `directions.png` — R/S gates
-- `frames/` and `preview/` are working directories (not committed)
+- Stamina-promo.mp4 — final cut
+- poster.png / poster.jpg / poster-90.png — cover + thumb
+- stills/ — 00-brand, 01-awake, 02-charging, 03-fans, 04-settings, 05-final
+- contact-sheet.jpg — every 0.5 s
+- Stamina-promo.srt — transcript
+- soundtrack.wav + waveform.png — audio source/levels
+- promo.html, render.mjs, make-audio.mjs — reproducible source
+- reference-board.md, storyboard.md, directions.png — R/S gates
+- frames/ and preview/ are working directories (not committed)

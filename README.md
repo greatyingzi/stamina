@@ -19,7 +19,7 @@ Everything else is deliberately left out: each module does only its core job. No
 
 More SwiftUI renders: [Awake idle](docs/app-preview-v3/popover-awake-idle.png) · [Charging](docs/app-preview-v3/popover-charging.png) · [Fans](docs/app-preview-v3/popover-fans.png).
 
-Promo video (18 s, 1920×1080, sound): [Stamina-promo.mp4](docs/promo/Stamina-promo.mp4) · [poster](docs/promo/poster.png) · [storyboard, source and QA](docs/promo/README.md)
+Promo video (16 s, 1920×1080, sound): [Stamina-promo.mp4](docs/promo/Stamina-promo.mp4) · [poster](docs/promo/poster.png) · [storyboard, source and QA](docs/promo/README.md)
 
 ## What it does
 

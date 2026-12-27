@@ -2,99 +2,90 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Stamina promo</title>
+<title>Stamina promo — UI first</title>
 <style>
   :root {
-    --ink: #07130f;
-    --forest: #0a2419;
-    --paper: #eef4ef;
-    --muted: #a9bcb1;
+    --ink: #0f1f18;
+    --forest: #174b37;
+    --muted: #4f6258;
+    --soft: #6f8076;
     --volt: #b7f26b;
-    --volt-dim: #75c94a;
-    --line: rgba(238,244,239,.14);
-    --ease: cubic-bezier(.22,.82,.28,1);
+    --green: #337c28;
+    --paper: #f4f8f4;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #06120d; }
-  body { font-family: "SF Pro Display", "Helvetica Neue", -apple-system, sans-serif; color: var(--paper); }
-  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; perspective: 2400px; background: var(--ink); isolation: isolate; }
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #eef4ee; }
+  body { font-family: "SF Pro Display", "Helvetica Neue", -apple-system, sans-serif; color: var(--ink); }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; perspective: 2200px; background: #eef4ee; isolation: isolate; }
   #bg { position: absolute; inset: -40px; transform-origin: 50% 50%;
     background:
-      radial-gradient(1050px 760px at 78% 31%, rgba(36,113,76,.52), transparent 64%),
-      radial-gradient(900px 860px at 9% 88%, rgba(183,242,107,.085), transparent 66%),
-      linear-gradient(140deg, #05110c 0%, #0a2118 46%, #06120d 100%);
+      radial-gradient(1050px 800px at 78% 26%, rgba(183,242,107,.36), transparent 64%),
+      radial-gradient(900px 800px at 8% 82%, rgba(51,139,86,.18), transparent 68%),
+      linear-gradient(135deg, #f8fbf8 0%, #edf4ef 48%, #e4eeea 100%);
   }
-  .ring { position: absolute; left: 50%; top: 50%; border-radius: 50%; border: 1px solid rgba(183,242,107,.12); transform-origin: 50% 50%; pointer-events: none; }
-  .r1 { width: 1480px; height: 1480px; margin-left: -740px; margin-top: -740px; border-color: rgba(183,242,107,.10); }
-  .r2 { width: 980px; height: 980px; margin-left: -490px; margin-top: -490px; border-color: rgba(238,244,239,.07); border-style: dashed; }
-  .grid { position: absolute; inset: 0; pointer-events: none; opacity: .55;
-    background-image: linear-gradient(rgba(238,244,239,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(238,244,239,.04) 1px, transparent 1px);
+  .ring { position: absolute; left: 50%; top: 50%; border-radius: 50%; border: 1px solid rgba(15,31,24,.055); transform-origin: 50% 50%; pointer-events: none; }
+  .r1 { width: 1400px; height: 1400px; margin-left: -700px; margin-top: -700px; border-color: rgba(15,31,24,.064); }
+  .r2 { width: 940px; height: 940px; margin-left: -470px; margin-top: -470px; border-color: rgba(15,31,24,.045); border-style: dashed; }
+  .grid { position: absolute; inset: 0; pointer-events: none; opacity: .6;
+    background-image: linear-gradient(rgba(15,31,24,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(15,31,24,.045) 1px, transparent 1px);
     background-size: 80px 80px;
     -webkit-mask-image: radial-gradient(ellipse 1050px 720px at 72% 42%, #000 0%, rgba(0,0,0,.35) 45%, transparent 76%);
     mask-image: radial-gradient(ellipse 1050px 720px at 72% 42%, #000 0%, rgba(0,0,0,.35) 45%, transparent 76%);
   }
-  #particles { position: absolute; inset: 0; width: 1920px; height: 1080px; pointer-events: none; opacity: .9; }
-  #vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 48%, transparent 38%, rgba(2,8,6,.55) 76%, rgba(1,5,4,.86) 100%); }
-  #hud { position: absolute; top: 52px; left: 74px; right: 74px; display: flex; align-items: center; justify-content: space-between; z-index: 40; }
-  .hudBrand { display: flex; align-items: center; gap: 12px; font-size: 17px; font-weight: 700; letter-spacing: .19em; color: rgba(238,244,239,.84); }
-  .hudBrand img { width: 30px; height: 30px; display: block; border-radius: 8px; box-shadow: 0 0 18px rgba(183,242,107,.22); }
-  .hudRight { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 15px; letter-spacing: .17em; color: rgba(169,188,177,.72); }
-  .hudRule { position: absolute; top: 98px; left: 74px; right: 74px; height: 1px; background: linear-gradient(90deg, rgba(183,242,107,.35), rgba(238,244,239,.10) 30%, transparent 82%); z-index: 40; }
-
-  .screen { position: absolute; inset: 0; transform-origin: 50% 50%; transform-style: preserve-3d; will-change: transform, opacity; backface-visibility: hidden; z-index: 20; }
-  .copy { position: absolute; left: 112px; top: 292px; width: 790px; }
-  .kicker { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 18px; font-weight: 700; letter-spacing: .19em; color: #a4e85f; text-transform: uppercase; margin-bottom: 28px; }
-  .headline { font-family: "SF Pro Rounded", ui-rounded, "SF Pro Display", "Helvetica Neue", sans-serif; font-size: 101px; line-height: .985; letter-spacing: -.045em; font-weight: 800; color: var(--paper); margin: 0 0 30px 0; white-space: pre-line; text-shadow: 0 8px 34px rgba(0,0,0,.38); }
-  .body { font-size: 31px; line-height: 1.38; font-weight: 500; color: #a9bcb1; max-width: 690px; letter-spacing: -.012em; }
-  .pills { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 38px; }
-  .pill { display: inline-flex; align-items: center; gap: 10px; padding: 13px 18px; border: 1px solid rgba(238,244,239,.17); border-radius: 999px; background: rgba(238,244,239,.045); font-size: 17px; font-weight: 600; color: rgba(238,244,239,.86); letter-spacing: .01em; }
-  .pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--volt); box-shadow: 0 0 14px rgba(183,242,107,.65); display: block; }
-  .pill.off i { background: #5d7c6c; box-shadow: none; }
-
-  .cardWrap { position: absolute; right: 116px; top: 160px; width: 602px; height: 817px; transform-style: preserve-3d; }
-  .card { width: 100%; height: 100%; border-radius: 29px; overflow: hidden; background: #0e1c15;
-    box-shadow: 0 58px 120px rgba(0,0,0,.68), 0 0 90px rgba(183,242,107,.15), 0 0 0 1px rgba(238,244,239,.14);
-    transform-style: preserve-3d; }
+  #particles { position: absolute; inset: 0; width: 1920px; height: 1080px; pointer-events: none; opacity: .8; }
+  .ghost { position: absolute; right: 420px; top: 30px; width: 720px; height: 720px; opacity: .055; filter: blur(10px); transform: rotate(-11deg); pointer-events: none; }
+  #vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 48%, transparent 46%, rgba(100,135,114,.10) 84%, rgba(58,90,73,.18) 100%); }
+  #hud { position: absolute; top: 52px; left: 70px; right: 70px; display: flex; align-items: center; justify-content: space-between; z-index: 40; }
+  .hudBrand { display: flex; align-items: center; gap: 12px; font-size: 17px; font-weight: 700; letter-spacing: .19em; color: rgba(15,31,24,.86); }
+  .hudBrand img { width: 30px; height: 30px; display: block; border-radius: 8px; box-shadow: 0 8px 18px rgba(15,31,24,.15); }
+  .hudRight { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 15px; letter-spacing: .17em; color: rgba(79,98,88,.76); }
+  .hudRule { position: absolute; top: 98px; left: 70px; right: 70px; height: 1px; background: linear-gradient(90deg, rgba(51,124,40,.35), rgba(15,31,24,.10) 30%, transparent 82%); z-index: 40; }
+  .screen { position: absolute; inset: 0; transform-origin: 50% 50%; will-change: transform, opacity; backface-visibility: hidden; z-index: 20; }
+  .copy { position: absolute; left: 100px; top: 296px; width: 620px; will-change: transform, opacity; }
+  .kicker { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 17px; font-weight: 700; letter-spacing: .19em; color: var(--green); text-transform: uppercase; margin-bottom: 26px; }
+  .headline { font-family: "SF Pro Rounded", ui-rounded, "SF Pro Display", "Helvetica Neue", sans-serif; font-size: 77px; line-height: 1.0; letter-spacing: -.045em; font-weight: 800; color: var(--ink); margin: 0 0 26px 0; white-space: pre-line; }
+  .body { font-size: 27px; line-height: 1.4; font-weight: 500; color: var(--muted); max-width: 590px; letter-spacing: -.01em; }
+  .pills { display: flex; flex-wrap: wrap; gap: 11px; margin-top: 34px; }
+  .pill { display: inline-flex; align-items: center; gap: 9px; padding: 11px 16px; border: 1px solid rgba(15,31,24,.16); border-radius: 999px; background: rgba(255,255,255,.66); font-size: 16px; font-weight: 600; color: #31473c; letter-spacing: .01em; }
+  .pill i { width: 8px; height: 8px; border-radius: 50%; background: #4f9f35; box-shadow: 0 0 10px rgba(79,159,53,.55); display: block; }
+  .cardWrap { position: absolute; right: 138px; top: 158px; width: 598px; height: 811px; transform-style: preserve-3d; will-change: transform, opacity; }
+  .card { width: 100%; height: 100%; border-radius: 29px; overflow: hidden; background: #fff; box-shadow: 0 52px 95px rgba(24,52,40,.24), 0 0 0 1px rgba(15,31,24,.10), 0 0 80px rgba(183,242,107,.25); transform-style: preserve-3d; }
   .card img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: center top; }
-  .cardGlow { position: absolute; right: 210px; top: 300px; width: 560px; height: 560px; border-radius: 50%; background: radial-gradient(circle, rgba(183,242,107,.20), transparent 64%); filter: blur(22px); z-index: 0; pointer-events: none; }
-  .screen .glow-awake, .screen .glow-charge, .screen .glow-fans { opacity: 1; }
-  .ringFloat { position: absolute; right: 300px; top: 480px; width: 410px; height: 410px; border-radius: 50%; border: 1px solid rgba(183,242,107,.30); box-shadow: 0 0 30px rgba(183,242,107,.10), inset 0 0 40px rgba(183,242,107,.05); pointer-events: none; z-index: 1; }
-  .ringFloat:before { content: ''; position: absolute; inset: -28px; border-radius: 50%; border: 1px solid rgba(238,244,239,.07); }
+  .shadowPad { position: absolute; right: 210px; top: 220px; width: 460px; height: 700px; border-radius: 50%; background: radial-gradient(ellipse, rgba(183,242,107,.28), transparent 66%); filter: blur(40px); pointer-events: none; z-index: 0; }
 
-  .windowWrap { position: absolute; right: 100px; top: 165px; width: 800px; height: 663px; transform-style: preserve-3d; }
-  .window { width: 100%; height: 100%; border-radius: 15px; overflow: hidden; background: #101f18; box-shadow: 0 56px 130px rgba(0,0,0,.72), 0 0 0 1px rgba(238,244,239,.18), 0 0 70px rgba(183,242,107,.11); transform-style: preserve-3d; }
-  .titlebar { height: 42px; background: #0b1a13; display: flex; align-items: center; padding: 0 18px; gap: 11px; border-bottom: 1px solid rgba(238,244,239,.08); }
-  .dot { width: 12px; height: 12px; border-radius: 50%; background: #4d6b5a; display: block; }
-  .dot.g { background: #b7f26b; box-shadow: 0 0 10px rgba(183,242,107,.4); }
-  .winTitle { margin-left: 10px; font-size: 15px; font-weight: 600; letter-spacing: .02em; color: rgba(238,244,239,.68); }
-  .windowContent { position: relative; height: 621px; overflow: hidden; background: #0b1a13; perspective: 1200px; transform-style: preserve-3d; }
+  .windowWrap { position: absolute; right: 96px; top: 150px; width: 880px; height: 726px; transform-style: preserve-3d; will-change: transform, opacity; }
+  .window { width: 100%; height: 100%; border-radius: 17px; overflow: hidden; background: #fff; box-shadow: 0 54px 100px rgba(24,52,40,.25), 0 0 0 1px rgba(15,31,24,.12), 0 0 80px rgba(183,242,107,.22); transform-style: preserve-3d; }
+  .titlebar { height: 42px; background: #f2f6f2; display: flex; align-items: center; padding: 0 18px; gap: 11px; border-bottom: 1px solid rgba(15,31,24,.09); }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: #b6c5bc; display: block; }
+  .dot.g { background: #6bbb45; box-shadow: 0 0 10px rgba(107,187,69,.35); }
+  .winTitle { margin-left: 10px; font-size: 15px; font-weight: 600; letter-spacing: .02em; color: #61756a; }
+  .windowContent { position: relative; height: 684px; overflow: hidden; background: #eef1ee; perspective: 1200px; transform-style: preserve-3d; }
   .page { position: absolute; inset: 0; transform-origin: 50% 50%; transform-style: preserve-3d; backface-visibility: visible; will-change: transform, opacity; }
   .page img { width: 100%; height: auto; display: block; }
-  .windowTag { position: absolute; right: 100px; top: 852px; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 14px; letter-spacing: .17em; color: rgba(169,188,177,.66); }
-  .windowTag b { color: #a4e85f; font-weight: 700; }
+  .windowTag { position: absolute; right: 96px; top: 900px; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 14px; letter-spacing: .17em; color: rgba(79,98,88,.70); }
+  .windowTag b { color: var(--green); font-weight: 700; }
 
-  #brand .brandWrap { position: absolute; inset: 0; display: flex; align-items: center; gap: 94px; padding: 0 118px; }
-  .brandIcon { width: 332px; height: 332px; flex: 0 0 auto; transform-style: preserve-3d; }
-  .brandIcon img { width: 100%; height: 100%; display: block; border-radius: 27%; box-shadow: 0 42px 100px rgba(0,0,0,.65), 0 0 100px rgba(183,242,107,.20); }
-  .brandText { width: 1040px; }
-  .brandKicker { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 19px; letter-spacing: .22em; color: #a4e85f; font-weight: 700; margin-bottom: 24px; }
-  .brandTitle { font-family: "SF Pro Rounded", ui-rounded, "SF Pro Display", "Helvetica Neue", sans-serif; font-size: 218px; line-height: .9; letter-spacing: -.07em; font-weight: 800; color: var(--paper); margin: 0 0 36px 0; text-shadow: 0 12px 45px rgba(0,0,0,.5); }
-  .brandSub { font-size: 44px; line-height: 1.2; font-weight: 500; color: #a9bcb1; letter-spacing: -.02em; }
-  .brandLine { margin-top: 34px; display: flex; align-items: center; gap: 16px; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 17px; letter-spacing: .18em; color: rgba(238,244,239,.64); }
-  .brandLine span { width: 42px; height: 1px; background: rgba(183,242,107,.55); display: inline-block; }
+  #brand .brandWrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 62px; padding: 0 130px; will-change: transform, opacity; }
+  .brandIcon { width: 250px; height: 250px; flex: 0 0 auto; transform-style: preserve-3d; }
+  .brandIcon img { width: 100%; height: 100%; display: block; border-radius: 27%; box-shadow: 0 36px 75px rgba(24,52,40,.30), 0 0 75px rgba(183,242,107,.36); }
+  .brandText { width: 900px; }
+  .brandKicker { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 17px; letter-spacing: .22em; color: var(--green); font-weight: 700; margin-bottom: 22px; }
+  .brandTitle { font-family: "SF Pro Rounded", ui-rounded, "SF Pro Display", "Helvetica Neue", sans-serif; font-size: 188px; line-height: .9; letter-spacing: -.07em; font-weight: 800; color: var(--ink); margin: 0 0 30px 0; }
+  .brandSub { font-size: 43px; line-height: 1.2; font-weight: 500; color: var(--muted); letter-spacing: -.02em; }
+  .brandLine { margin-top: 28px; display: flex; align-items: center; gap: 16px; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 17px; letter-spacing: .18em; color: rgba(15,31,24,.60); }
+  .brandLine span { width: 42px; height: 1px; background: rgba(51,124,40,.55); display: inline-block; }
 
-  #final .finalWrap { position: absolute; inset: 0; padding: 156px 112px 74px; display: flex; flex-direction: column; }
-  .finalHead { display: flex; align-items: center; gap: 36px; }
-  .finalIcon { width: 124px; height: 124px; border-radius: 27%; box-shadow: 0 20px 60px rgba(0,0,0,.45), 0 0 55px rgba(183,242,107,.16); }
-  .finalTitle { font-family: "SF Pro Rounded", ui-rounded, "SF Pro Display", "Helvetica Neue", sans-serif; font-size: 148px; line-height: .88; letter-spacing: -.06em; font-weight: 800; color: var(--paper); margin: 0; }
-  .finalSub { margin-top: 10px; font-size: 38px; color: #a9bcb1; font-weight: 500; letter-spacing: -.018em; }
-  .finalKicker { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 16px; letter-spacing: .2em; color: #a4e85f; font-weight: 700; margin-bottom: 10px; }
-  .finalCards { margin-top: 54px; display: flex; gap: 38px; align-items: flex-start; justify-content: center; }
-  .mini { width: 316px; height: 429px; border-radius: 24px; overflow: hidden; background: #102019; box-shadow: 0 38px 90px rgba(0,0,0,.6), 0 0 0 1px rgba(238,244,239,.14), 0 0 50px rgba(183,242,107,.09); flex: 0 0 auto; transform-origin: 50% 80%; }
+  #final .finalWrap { position: absolute; inset: 0; padding: 150px 112px 70px; display: flex; flex-direction: column; }
+  .finalHead { display: flex; align-items: center; gap: 34px; }
+  .finalIcon { width: 124px; height: 124px; border-radius: 27%; box-shadow: 0 20px 55px rgba(24,52,40,.25), 0 0 55px rgba(183,242,107,.28); }
+  .finalTitle { font-family: "SF Pro Rounded", ui-rounded, "SF Pro Display", "Helvetica Neue", sans-serif; font-size: 139px; line-height: .88; letter-spacing: -.06em; font-weight: 800; color: var(--ink); margin: 0; }
+  .finalSub { margin-top: 10px; font-size: 36px; color: var(--muted); font-weight: 500; letter-spacing: -.018em; }
+  .finalKicker { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 16px; letter-spacing: .2em; color: var(--green); font-weight: 700; margin-bottom: 10px; }
+  .finalCards { margin-top: 52px; display: flex; gap: 38px; align-items: flex-start; justify-content: center; }
+  .mini { width: 300px; height: 407px; border-radius: 23px; overflow: hidden; background: #fff; box-shadow: 0 36px 80px rgba(24,52,40,.22), 0 0 0 1px rgba(15,31,24,.10), 0 0 50px rgba(183,242,107,.16); flex: 0 0 auto; transform-origin: 50% 80%; }
   .mini img { width: 100%; height: 100%; display: block; object-fit: cover; }
-  .finalFoot { margin-top: auto; display: flex; justify-content: space-between; align-items: center; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 15px; letter-spacing: .12em; color: rgba(169,188,177,.62); }
-  .finalFoot b { color: rgba(238,244,239,.82); font-weight: 600; letter-spacing: .16em; }
-  #tc { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; }
+  .finalFoot { margin-top: auto; display: flex; justify-content: space-between; align-items: center; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 15px; letter-spacing: .12em; color: rgba(79,98,88,.72); }
+  .finalFoot b { color: rgba(15,31,24,.88); font-weight: 600; letter-spacing: .16em; }
 </style>
 </head>
 <body>
@@ -103,18 +94,19 @@
     <div class="ring r1" id="ring1"></div>
     <div class="ring r2" id="ring2"></div>
     <div class="grid"></div>
+    <img class="ghost" src="../../assets/AppIcon-1024.png" alt="">
     <canvas id="particles" width="1920" height="1080"></canvas>
   </div>
   <div id="vignette"></div>
   <div id="hud">
     <div class="hudBrand"><img src="../../assets/AppIcon-1024.png" alt=""><span>STAMINA</span></div>
-    <div class="hudRight">AWAKE · CHARGED · COOL</div>
+    <div class="hudRight">AWAKE · CHARGING · FANS</div>
   </div>
   <div class="hudRule"></div>
 
   <div id="brand" class="screen">
     <div class="brandWrap">
-      <div class="brandIcon" id="brandIcon"><img src="../../assets/AppIcon-1024.png" alt="Stamina S mark"></div>
+      <div class="brandIcon" id="brandIcon"><img src="../../assets/AppIcon-1024.png" alt="Stamina"></div>
       <div class="brandText">
         <div class="brandKicker">A QUIET UTILITY FOR macOS</div>
         <div class="brandTitle">Stamina</div>
@@ -125,59 +117,36 @@
   </div>
 
   <div id="awake" class="screen">
-    <div class="cardGlow glow-awake"></div>
-    <div class="ringFloat" id="ringAwake"></div>
-    <div class="copy">
-      <div class="kicker">01 — AWAKE</div>
-      <div class="headline">Screen can sleep.
-Mac stays awake.</div>
-      <div class="body">Close the lid. The Mac keeps going.</div>
-      <div class="pills"><div class="pill"><i></i>Display may sleep</div><div class="pill"><i></i>Lid closed · still awake</div></div>
-    </div>
-    <div class="cardWrap floating" data-base="0"><div class="card"><img src="../app-preview-v3/popover-awake-timed.png" alt="Awake popover"></div></div>
+    <div class="shadowPad"></div>
+    <div class="copy"><div class="kicker">01 — AWAKE</div><div class="headline">Screen can sleep.
+Mac stays awake.</div><div class="body">Close the lid. The Mac keeps going.</div><div class="pills"><div class="pill"><i></i>Display may sleep</div><div class="pill"><i></i>Lid closed · still awake</div></div></div>
+    <div class="cardWrap"><div class="card"><img src="../app-preview-v3/popover-awake-timed.png" alt="Awake"></div></div>
   </div>
 
   <div id="charge" class="screen">
-    <div class="cardGlow glow-charge"></div>
-    <div class="ringFloat" id="ringCharge"></div>
-    <div class="copy">
-      <div class="kicker">02 — CHARGING</div>
-      <div class="headline">Stop at 85.
-Resume at 80.</div>
-      <div class="body">A charge band that holds itself.</div>
-      <div class="pills"><div class="pill"><i></i>Firmware-managed limit</div><div class="pill"><i></i>AC only</div></div>
-    </div>
-    <div class="cardWrap floating" data-base="1"><div class="card"><img src="../app-preview-v3/popover-charging.png" alt="Charging popover"></div></div>
+    <div class="shadowPad"></div>
+    <div class="copy"><div class="kicker">02 — CHARGING</div><div class="headline">Stop at 85.
+Resume at 80.</div><div class="body">A charge band that holds itself.</div><div class="pills"><div class="pill"><i></i>Firmware-managed limit</div><div class="pill"><i></i>AC only</div></div></div>
+    <div class="cardWrap"><div class="card"><img src="../app-preview-v3/popover-charging.png" alt="Charging"></div></div>
   </div>
 
   <div id="fans" class="screen">
-    <div class="cardGlow glow-fans"></div>
-    <div class="ringFloat" id="ringFans"></div>
-    <div class="copy">
-      <div class="kicker">03 — FANS</div>
-      <div class="headline">Auto. Or exactly
-your RPM.</div>
-      <div class="body">Live fan speed. One target for both fans.</div>
-      <div class="pills"><div class="pill"><i></i>System Auto</div><div class="pill"><i></i>Manual 3,000 rpm</div></div>
-    </div>
-    <div class="cardWrap floating" data-base="2"><div class="card"><img src="../app-preview-v3/popover-fans.png" alt="Fans popover"></div></div>
+    <div class="shadowPad"></div>
+    <div class="copy"><div class="kicker">03 — FANS</div><div class="headline">Auto. Or exactly
+your RPM.</div><div class="body">Live fan speed. One target for both fans.</div><div class="pills"><div class="pill"><i></i>System Auto</div><div class="pill"><i></i>Manual 3,000 rpm</div></div></div>
+    <div class="cardWrap"><div class="card"><img src="../app-preview-v3/popover-fans.png" alt="Fans"></div></div>
   </div>
 
   <div id="settings" class="screen">
-    <div class="copy">
-      <div class="kicker">ONE QUIET WINDOW</div>
-      <div class="headline">One app.
-Three jobs.</div>
-      <div class="body">Switch tabs. The frame stays.</div>
-      <div class="pills"><div class="pill"><i></i>Fixed sidebar</div><div class="pill"><i></i>One shared helper</div></div>
-    </div>
-    <div class="windowWrap floating" data-base="3">
+    <div class="copy"><div class="kicker">ONE QUIET WINDOW</div><div class="headline">One app.
+Three jobs.</div><div class="body">Switch tabs. The frame stays.</div><div class="pills"><div class="pill"><i></i>Fixed sidebar</div><div class="pill"><i></i>One shared helper</div></div></div>
+    <div class="windowWrap">
       <div class="window">
         <div class="titlebar"><i class="dot"></i><i class="dot"></i><i class="dot g"></i><div class="winTitle">Stamina Settings</div></div>
         <div class="windowContent">
-          <div class="page" data-page="0"><img src="../app-preview-v3/settings-awake.png" alt="Stamina Settings Awake"></div>
-          <div class="page" data-page="1"><img src="../app-preview-v3/settings-charging.png" alt="Stamina Settings Charging"></div>
-          <div class="page" data-page="2"><img src="../app-preview-v3/settings-fans.png" alt="Stamina Settings Fans"></div>
+          <div class="page" data-page="0"><img src="../app-preview-v3/settings-awake.png" alt="Settings Awake"></div>
+          <div class="page" data-page="1"><img src="../app-preview-v3/settings-charging.png" alt="Settings Charging"></div>
+          <div class="page" data-page="2"><img src="../app-preview-v3/settings-fans.png" alt="Settings Fans"></div>
         </div>
       </div>
     </div>
@@ -188,11 +157,7 @@ Three jobs.</div>
     <div class="finalWrap">
       <div class="finalHead">
         <img class="finalIcon" src="../../assets/AppIcon-1024.png" alt="">
-        <div>
-          <div class="finalKicker">AWAKE · CHARGED · COOL</div>
-          <div class="finalTitle">Stamina</div>
-          <div class="finalSub">Keep your Mac going.</div>
-        </div>
+        <div><div class="finalKicker">AWAKE · CHARGED · COOL</div><div class="finalTitle">Stamina</div><div class="finalSub">Keep your Mac going.</div></div>
       </div>
       <div class="finalCards">
         <div class="mini" data-base="0"><img src="../app-preview-v3/popover-awake-timed.png" alt="Awake"></div>
@@ -202,128 +167,144 @@ Three jobs.</div>
       <div class="finalFoot"><span><b>STAMINA</b> — ONE TINY MENU-BAR APP</span><span>MIT · NO TELEMETRY</span></div>
     </div>
   </div>
-
-  <div id="tc">0.000</div>
 </div>
-
 <script>
 (function() {
-  const clamp = function(x, a, b) { a = a === undefined ? 0 : a; b = b === undefined ? 1 : b; return Math.min(b, Math.max(a, x)); };
-  const seg = function(t, a, b) { return clamp((t - a) / (b - a), 0, 1); };
-  const easeOutCubic = function(x) { return 1 - Math.pow(1 - x, 3); };
-  const easeInCubic = function(x) { return x * x * x; };
-  const easeInOutCubic = function(x) { return x < .5 ? 4*x*x*x : 1 - Math.pow(-2*x + 2, 3) / 2; };
-  const easeOutBack = function(x) { const c1 = 1.42, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+  const outCubic = (x) => 1 - Math.pow(1 - x, 3);
+  const inCubic = (x) => x * x * x;
+  const outBack = (x) => { const c1 = 1.25, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+  const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 
-  const stage = document.getElementById('stage');
   const bg = document.getElementById('bg');
   const ring1 = document.getElementById('ring1');
   const ring2 = document.getElementById('ring2');
   const canvas = document.getElementById('particles');
   const ctx = canvas.getContext('2d');
-  let seed = 20261227;
+  let seed = 231228;
   function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
-  const stars = [];
-  for (let i = 0; i < 90; i++) {
-    stars.push({ x: rnd() * 1920, y: rnd() * 1080, r: 0.7 + rnd() * 2.3, a: .08 + rnd() * .28, s: .3 + rnd() * .8, p: rnd() * 6.28, lime: rnd() < .22 });
-  }
-  function drawStars(t) {
+  const dots = [];
+  for (let i = 0; i < 70; i++) dots.push({ x: rnd() * 1920, y: rnd() * 1080, r: 0.7 + rnd() * 2.0, a: .06 + rnd() * .13, ph: rnd() * 6.28, s: .25 + rnd() * .5, green: rnd() < .18 });
+  function drawDots(t) {
     ctx.clearRect(0, 0, 1920, 1080);
-    for (const s of stars) {
-      const x = (s.x + Math.sin(t * 0.21 + s.p) * 18 + 1920) % 1920;
-      const y = (s.y + Math.cos(t * 0.17 + s.p) * 12 + 1080) % 1080;
-      const alpha = s.a * (0.65 + 0.35 * Math.sin(t * s.s + s.p));
-      ctx.beginPath();
-      ctx.arc(x, y, s.r, 0, 6.2832);
-      ctx.fillStyle = s.lime ? 'rgba(183,242,107,' + alpha.toFixed(3) + ')' : 'rgba(238,244,239,' + alpha.toFixed(3) + ')';
-      ctx.fill();
+    for (const d of dots) {
+      const x = (d.x + Math.sin(t * .18 + d.ph) * 14 + 1920) % 1920;
+      const y = (d.y + Math.cos(t * .14 + d.ph) * 10 + 1080) % 1080;
+      const a = d.a * (.64 + .36 * Math.sin(t * d.s + d.ph));
+      ctx.beginPath(); ctx.arc(x, y, d.r, 0, 6.2832);
+      ctx.fillStyle = d.green ? 'rgba(51,124,40,' + a.toFixed(3) + ')' : 'rgba(15,31,24,' + a.toFixed(3) + ')'; ctx.fill();
     }
   }
 
-  const screens = [
-    { el: document.getElementById('brand'), inA: -1.0, inB: 0.0, outA: 1.72, outB: 2.38, enterRY: 9, enterRX: 0, enterZ: 0, enterX: 0, enterScale: .93, exitRY: -74, exitRX: 0, exitZ: -5, exitX: -420, exitScale: .64, drift: .5 },
-    { el: document.getElementById('awake'), inA: 2.05, inB: 2.95, outA: 5.10, outB: 5.72, enterRY: 72, enterRX: 0, enterZ: 5, enterX: 480, enterScale: .78, exitRY: -86, exitRX: 0, exitZ: -4, exitX: -510, exitScale: .58, drift: 1 },
-    { el: document.getElementById('charge'), inA: 5.38, inB: 6.18, outA: 8.50, outB: 9.15, enterRY: 82, enterRX: 0, enterZ: 6, enterX: 520, enterScale: .76, exitRY: -112, exitRX: 0, exitZ: -11, exitX: -620, exitScale: .50, drift: 2 },
-    { el: document.getElementById('fans'), inA: 9.00, inB: 9.88, outA: 12.05, outB: 12.75, enterRY: 118, enterRX: 0, enterZ: 12, enterX: 650, enterScale: .55, exitRY: 86, exitRX: 0, exitZ: 9, exitX: 530, exitScale: .56, drift: 3 },
-    { el: document.getElementById('settings'), inA: 12.52, inB: 13.30, outA: 15.80, outB: 16.36, enterRY: -76, enterRX: 0, enterZ: -4, enterX: -460, enterScale: .80, exitRY: 72, exitRX: 0, exitZ: 5, exitX: 500, exitScale: .67, drift: 4 },
-    { el: document.getElementById('final'), inA: 16.36, inB: 17.05, outA: 18.55, outB: 19.1, enterRY: 58, enterRX: 0, enterZ: 4, enterX: 280, enterScale: .82, exitRY: 0, enterRX: 0, exitZ: 0, exitX: 0, exitScale: 1, drift: 5 }
+  // Module screens: card + copy are animated separately so the UI screenshot is the hero.
+  const cards = [
+    { el: document.getElementById('awake'), copy: document.querySelector('#awake .copy'), card: document.querySelector('#awake .cardWrap'), inA: 1.64, inB: 2.42, outA: 4.92, outB: 5.36, eRY: 34, eZ: -5, eX: 260, eY: 12, eS: .85, xRY: -42, xZ: 6, xX: -240, xY: 8, xS: .80, push: .045, drift: 1 },
+    { el: document.getElementById('charge'), copy: document.querySelector('#charge .copy'), card: document.querySelector('#charge .cardWrap'), inA: 5.30, inB: 5.95, outA: 7.98, outB: 8.42, eRY: 45, eZ: -7, eX: 300, eY: 14, eS: .82, xRY: -52, xZ: 8, xX: -280, xY: 10, xS: .77, push: .05, drift: 2 },
+    { el: document.getElementById('fans'), copy: document.querySelector('#fans .copy'), card: document.querySelector('#fans .cardWrap'), inA: 8.38, inB: 9.02, outA: 10.95, outB: 11.40, eRY: 38, eZ: 5, eX: 280, eY: 12, eS: .84, xRY: -37, xZ: -5, xX: -240, xY: 8, xS: .80, push: .045, drift: 3 },
+    { el: document.getElementById('settings'), copy: document.querySelector('#settings .copy'), card: document.querySelector('#settings .windowWrap'), inA: 11.40, inB: 12.05, outA: 13.65, outB: 14.12, eRY: -22, eZ: 0, eX: -90, eY: 70, eS: .90, xRY: 28, xZ: 2, xX: 240, xY: 30, xS: .84, push: .025, drift: 4 }
   ];
+  const brand = document.getElementById('brand');
+  const final = document.getElementById('final');
+  const brandWrap = document.querySelector('#brand .brandWrap');
+  const brandIcon = document.getElementById('brandIcon');
   const pages = [
-    { el: document.querySelector('[data-page="0"]'), s: 12.80, e: 13.75, idx: 0 },
-    { el: document.querySelector('[data-page="1"]'), s: 13.75, e: 14.63, idx: 1 },
-    { el: document.querySelector('[data-page="2"]'), s: 14.63, e: 16.38, idx: 2 }
+    { el: document.querySelector('[data-page="0"]'), s: 11.72, e: 12.80 },
+    { el: document.querySelector('[data-page="1"]'), s: 12.80, e: 13.38 },
+    { el: document.querySelector('[data-page="2"]'), s: 13.38, e: 14.15 }
   ];
-  const floats = document.querySelectorAll('.floating');
   const minis = document.querySelectorAll('#final .mini');
   const windowTag = document.querySelector('.windowTag');
 
-  function applyScreen(t, c) {
-    const p = easeOutCubic(seg(t, c.inA, c.inB));
-    const q = easeInCubic(seg(t, c.outA, c.outB));
-    const vis = t >= c.inA && t <= c.outB;
-    if (!vis) { c.el.style.visibility = 'hidden'; c.el.style.opacity = '0'; return; }
-    c.el.style.visibility = 'visible';
-    const holding = p * (1 - q);
-    let ry = (1 - p) * c.enterRY + q * c.exitRY;
-    let rx = (1 - p) * c.enterRX + q * c.exitRX;
-    let rz = (1 - p) * c.enterZ + q * c.exitZ;
-    const s = (1 - p) * c.enterScale + p * ((1 - q) * 1 + q * c.exitScale);
-    const tx = (1 - p) * c.enterX + q * c.exitX + Math.sin(t * 0.33 + c.drift) * 6 * holding;
-    const ty = Math.cos(t * 0.29 + c.drift) * 5 * holding;
-    ry += Math.sin(t * 0.37 + c.drift) * 2.2 * holding;
-    rz += Math.sin(t * 0.29 + c.drift) * 0.7 * holding;
-    c.el.style.opacity = clamp(p * (1 - q));
-    c.el.style.transform = 'translate3d(' + tx.toFixed(2) + 'px,' + ty.toFixed(2) + 'px,0) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg) rotateZ(' + rz.toFixed(2) + 'deg) scale3d(' + s.toFixed(4) + ',' + s.toFixed(4) + ',' + s.toFixed(4) + ')';
-  }
-
-  function applyPage(t, p) {
-    const vis = t >= p.s - 0.22 && t <= p.e;
-    if (!vis) { p.el.style.visibility = 'hidden'; p.el.style.opacity = '0'; return; }
-    const inP = easeOutCubic(seg(t, p.s - 0.22, p.s + 0.07));
-    const outP = easeInCubic(seg(t, p.e - 0.22, p.e));
-    const op = clamp(inP * (1 - outP));
-    if (op < 0.01) { p.el.style.visibility = 'hidden'; return; }
-    p.el.style.visibility = 'visible';
-    const ry = (1 - inP) * 72 + outP * -74;
-    const rz = (1 - inP) * 4 + outP * -4;
-    const sx = (1 - inP) * 0.92 + (1 - outP) * 0.0 + outP * 0.95 + inP * outP * 0.0;
-    const scale = (1 - inP) * 0.92 + inP * ((1 - outP) * 1 + outP * 0.93);
-    p.el.style.opacity = op;
-    p.el.style.transform = 'translateZ(' + ((1 - outP) * 0) + 'px) rotateY(' + ry.toFixed(2) + 'deg) rotateZ(' + rz.toFixed(2) + 'deg) scale(' + scale.toFixed(4) + ')';
-  }
-
+  const ms = 16.0;
   function renderAt(t) {
-    t = clamp(t, 0, 18.0);
-    bg.style.transform = 'translate(' + (Math.sin(t * 0.12) * 10).toFixed(2) + 'px,' + (Math.cos(t * 0.1) * 7).toFixed(2) + 'px) scale(1.05)';
-    ring1.style.transform = 'rotate(' + (t * 2.1).toFixed(2) + 'deg)';
-    ring2.style.transform = 'rotate(' + (-t * 1.3).toFixed(2) + 'deg)';
-    drawStars(t);
-    screens.forEach(function(c) { applyScreen(t, c); });
-    pages.forEach(function(p) { applyPage(t, p); });
-    floats.forEach(function(el, i) {
-      const base = Number(el.dataset.base || 0);
-      el.style.transform = 'translateY(' + (Math.sin(t * 0.55 + base) * 5).toFixed(2) + 'px) rotateY(' + (Math.sin(t * 0.35 + base) * 2.4).toFixed(2) + 'deg) rotateX(' + (Math.cos(t * 0.31 + base) * 1.3).toFixed(2) + 'deg)';
-    });
-    const bi = document.getElementById('brandIcon');
-    if (bi) bi.style.transform = 'translateY(' + (Math.sin(t * 0.5) * 7).toFixed(2) + 'px) rotateY(' + (Math.sin(t * 0.3) * 4.5).toFixed(2) + 'deg) rotateX(' + (Math.cos(t * 0.27) * 2.2).toFixed(2) + 'deg) scale(' + (0.86 + 0.14 * easeOutBack(seg(t, 0, 0.75))).toFixed(4) + ')';
-    minis.forEach(function(el, i) {
-      const a = 16.65 + i * 0.10, b = 17.25 + i * 0.10;
-      const p = easeOutCubic(seg(t, a, b));
-      const back = clamp((t - a) / (b - a));
-      const sc = 0.72 + 0.28 * easeOutBack(back);
-      el.style.opacity = clamp(p);
-      el.style.transform = 'translateY(' + ((1 - p) * 48).toFixed(2) + 'px) rotateY(' + ((1 - p) * 30).toFixed(2) + 'deg) scale(' + sc.toFixed(4) + ')';
-    });
-    if (windowTag) {
-      const active = t < 13.75 ? 'AWAKE' : (t < 14.63 ? 'CHARGING' : 'FANS');
-      windowTag.innerHTML = (active === 'AWAKE' ? '<b>AWAKE</b> · CHARGING · FANS' : active === 'CHARGING' ? 'AWAKE · <b>CHARGING</b> · FANS' : 'AWAKE · CHARGING · <b>FANS</b>');
+    t = clamp(t, 0, ms);
+    bg.style.transform = 'translate(' + (Math.sin(t * .10) * 9).toFixed(2) + 'px,' + (Math.cos(t * .08) * 6).toFixed(2) + 'px) scale(1.045)';
+    ring1.style.transform = 'rotate(' + (t * 1.8).toFixed(2) + 'deg)';
+    ring2.style.transform = 'rotate(' + (-t * 1.2).toFixed(2) + 'deg)';
+    drawDots(t);
+
+    // brand: calm in, clean out
+    const bp = outCubic(seg(t, -0.5, 0.45));
+    const bq = inCubic(seg(t, 1.42, 1.88));
+    if (t < 1.42) {
+      brand.style.visibility = 'visible';
+      brand.style.opacity = clamp(bp);
+      brand.style.transform = 'translateY(' + ((1 - bp) * 30).toFixed(2) + 'px) scale(' + (0.90 + 0.10 * bp).toFixed(4) + ')';
+      brandWrap.style.transform = 'translateX(' + ((1 - bp) * -28).toFixed(2) + 'px)';
+    } else if (t <= 1.88) {
+      brand.style.visibility = 'visible';
+      brand.style.opacity = clamp((1 - bq) * 0.9);
+      brand.style.transform = 'translateX(' + (-90 * bq).toFixed(2) + 'px) scale(' + (1 - 0.07 * bq).toFixed(4) + ')';
+      brandWrap.style.transform = 'translateX(' + (-24 * bq).toFixed(2) + 'px)';
+    } else { brand.style.visibility = 'hidden'; brand.style.opacity = '0'; }
+    if (brandIcon) brandIcon.style.transform = 'translateY(' + (Math.sin(t * .55) * 6).toFixed(2) + 'px) rotateY(' + (Math.sin(t * .34) * 4).toFixed(2) + 'deg) rotateX(' + (Math.cos(t * .30) * 2).toFixed(2) + 'deg) scale(' + (0.88 + 0.12 * outBack(seg(t, -0.2, 0.9))).toFixed(4) + ')';
+
+    // cards
+    for (const c of cards) {
+      const p = outCubic(seg(t, c.inA, c.inB));
+      const q = inCubic(seg(t, c.outA, c.outB));
+      const vis = t >= c.inA && t <= c.outB;
+      const holding = p * (1 - q);
+      if (!vis) { c.el.style.visibility = 'hidden'; c.el.style.opacity = '0'; continue; }
+      c.el.style.visibility = 'visible';
+      c.el.style.opacity = clamp(p * (1 - q));
+      const push = c.push * seg(t, c.inB, c.outA) * (1 - q);
+      let ry = (1 - p) * c.eRY + q * c.xRY;
+      let rz = (1 - p) * c.eZ + q * c.xZ;
+      let tx = (1 - p) * c.eX + q * c.xX + Math.sin(t * .34 + c.drift) * 5 * holding;
+      let ty = (1 - p) * c.eY + q * c.xY + Math.cos(t * .30 + c.drift) * 4 * holding;
+      let sc = (1 - p) * c.eS + p * ((1 - q) * (1 + push) + q * c.xS);
+      ry += Math.sin(t * .36 + c.drift) * 1.2 * holding;
+      rz += Math.sin(t * .28 + c.drift) * .45 * holding;
+      c.card.style.transform = 'translate3d(' + tx.toFixed(2) + 'px,' + ty.toFixed(2) + 'px,0) rotateY(' + ry.toFixed(2) + 'deg) rotateZ(' + rz.toFixed(2) + 'deg) scale(' + sc.toFixed(4) + ')';
+      c.copy.style.opacity = clamp(p * (1 - q));
+      c.copy.style.transform = 'translate3d(' + (-32 * (1 - p) + 16 * q).toFixed(2) + 'px,' + (14 * (1 - p)).toFixed(2) + 'px,0)';
     }
+
+    // pages: horizontal 3D flip inside the settings window
+    for (const pg of pages) {
+      const vis = t >= pg.s - .24 && t <= pg.e;
+      if (!vis) { pg.el.style.visibility = 'hidden'; pg.el.style.opacity = '0'; continue; }
+      const ip = outCubic(seg(t, pg.s - .24, pg.s + .06));
+      const op = inCubic(seg(t, pg.e - .24, pg.e));
+      const alpha = clamp(ip * (1 - op));
+      if (alpha < .01) { pg.el.style.visibility = 'hidden'; continue; }
+      pg.el.style.visibility = 'visible';
+      const ry = (1 - ip) * 30 + op * -32;
+      const rz = (1 - ip) * -3 + op * 3;
+      const sc = (1 - ip) * .93 + ip * ((1 - op) * 1 + op * .94);
+      const tx = (1 - ip) * 46 + op * -40;
+      pg.el.style.opacity = alpha;
+      pg.el.style.transform = 'translate3d(' + tx.toFixed(2) + 'px,0,0) rotateY(' + ry.toFixed(2) + 'deg) rotateZ(' + rz.toFixed(2) + 'deg) scale(' + sc.toFixed(4) + ')';
+    }
+    if (windowTag) {
+      const active = t < 12.80 ? 'AWAKE' : (t < 13.38 ? 'CHARGING' : 'FANS');
+      windowTag.innerHTML = active === 'AWAKE' ? '<b>AWAKE</b> · CHARGING · FANS' : active === 'CHARGING' ? 'AWAKE · <b>CHARGING</b> · FANS' : 'AWAKE · CHARGING · <b>FANS</b>';
+    }
+
+    // final: reveal after the window is gone
+    const fp = outCubic(seg(t, 14.15, 14.80));
+    const visF = t >= 14.15;
+    if (visF) {
+      final.style.visibility = 'visible';
+      final.style.opacity = clamp(fp);
+      final.style.transform = 'translateY(' + ((1 - fp) * 26).toFixed(2) + 'px) scale(' + (0.95 + 0.05 * fp).toFixed(4) + ')';
+    } else { final.style.visibility = 'hidden'; final.style.opacity = '0'; }
+    minis.forEach((el, i) => {
+      const a = 14.42 + i * .08, b = 15.05 + i * .08;
+      const p = outCubic(seg(t, a, b));
+      const back = clamp((t - a) / (b - a));
+      const sc = .78 + .22 * outBack(back);
+      el.style.opacity = clamp(p);
+      el.style.transform = 'translateY(' + ((1 - p) * 44).toFixed(2) + 'px) rotate(' + ((i - 1) * 3 * (1 - p)).toFixed(2) + 'deg) rotateY(' + ((1 - p) * 18).toFixed(2) + 'deg) scale(' + sc.toFixed(4) + ')';
+    });
   }
   window.setTime = renderAt;
   renderAt(0);
   if (location.search.indexOf('play') >= 0) {
     const start = performance.now();
-    const loop = function() { renderAt(((performance.now() - start) / 1000) % 18); requestAnimationFrame(loop); };
+    const loop = () => { renderAt(((performance.now() - start) / 1000) % ms); requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
 })();
