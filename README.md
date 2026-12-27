@@ -15,11 +15,32 @@ Stamina is a small open-source macOS menu bar app. Formerly Decaf, it is now a u
 
 Everything else is deliberately left out: each module does only its core job. No telemetry, no accounts, no network access, MIT licensed.
 
-![Stamina Awake panel](docs/app-preview-v3/popover-awake-timed.png)
+## Promo
 
-More SwiftUI renders: [Awake idle](docs/app-preview-v3/popover-awake-idle.png) · [Charging](docs/app-preview-v3/popover-charging.png) · [Fans](docs/app-preview-v3/popover-fans.png).
+<p align="center">
+  <video src="https://github.com/greatyingzi/stamina/raw/main/docs/promo/Stamina-promo.mp4" controls playsinline loop width="860">
+    Your browser does not support embedded video. <a href="https://github.com/greatyingzi/stamina/raw/main/docs/promo/Stamina-promo.mp4">Download the 16 s promo (MP4)</a>.
+  </video>
+</p>
 
-Promo video (16 s, 1920×1080, sound): [Stamina-promo.mp4](docs/promo/Stamina-promo.mp4) · [poster](docs/promo/poster.png) · [storyboard, source and QA](docs/promo/README.md)
+<p align="center"><a href="https://github.com/greatyingzi/stamina/raw/main/docs/promo/Stamina-promo.mp4">Open the 16 s promo</a> · <a href="docs/promo/poster.png">poster</a> · <a href="docs/promo/README.md">storyboard, source and QA</a></p>
+
+### Screenshots
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/greatyingzi/stamina/main/docs/promo/stills/00-brand.jpg" width="49%" alt="Stamina promo — brand open">
+  <img src="https://raw.githubusercontent.com/greatyingzi/stamina/main/docs/promo/stills/01-awake.jpg" width="49%" alt="Stamina promo — Awake">
+</p>
+<p align="center">
+  <img src="https://raw.githubusercontent.com/greatyingzi/stamina/main/docs/promo/stills/02-charging.jpg" width="49%" alt="Stamina promo — Charging">
+  <img src="https://raw.githubusercontent.com/greatyingzi/stamina/main/docs/promo/stills/03-fans.jpg" width="49%" alt="Stamina promo — Fans">
+</p>
+<p align="center">
+  <img src="https://raw.githubusercontent.com/greatyingzi/stamina/main/docs/promo/stills/04-settings.jpg" width="49%" alt="Stamina promo — Settings window">
+  <img src="https://raw.githubusercontent.com/greatyingzi/stamina/main/docs/promo/stills/05-final.jpg" width="49%" alt="Stamina promo — landing">
+</p>
+
+<p align="center"><sub>Promo stills: brand · Awake · Charging · Fans · Settings · final. Raw SwiftUI renders (no captions): <a href="docs/app-preview-v3/popover-awake-idle.png">Awake idle</a> · <a href="docs/app-preview-v3/popover-awake-timed.png">Awake active</a> · <a href="docs/app-preview-v3/popover-awake-dark.png">Awake dark</a> · <a href="docs/app-preview-v3/popover-charging.png">Charging</a> · <a href="docs/app-preview-v3/popover-fans.png">Fans</a>.</sub></p>
 
 ## What it does
 
