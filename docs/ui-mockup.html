@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decaf · UI Design Mockup v0.1</title>
+<style>
+  :root {
+    --page-bg: #efe9e0;
+    --page-text: #2b211b;
+    --muted: #7d746d;
+    --window-bg: #f6f2ec;
+    --window-border: rgba(60, 42, 30, .12);
+    --pop-bg: linear-gradient(135deg, #fbf7f1, #f4eee6 55%, #f0e9df);
+    --pop-border: rgba(43, 33, 27, .12);
+    --fill4: rgba(43, 33, 27, .04);
+    --fill6: rgba(43, 33, 27, .06);
+    --fill7: rgba(43, 33, 27, .07);
+    --fill8: rgba(43, 33, 27, .09);
+    --sep: rgba(43, 33, 27, .09);
+    --group-bg: rgba(255, 255, 255, .58);
+    --group-border: rgba(43, 33, 27, .07);
+    --text2: rgba(43, 33, 27, .6);
+    --switch-off: rgba(43, 33, 27, .18);
+    --menu-bg: #fbf8f3;
+    --menu-border: rgba(43, 33, 27, .14);
+    --shadow: 0 18px 44px rgba(54, 34, 18, .16), 0 2px 7px rgba(54, 34, 18, .09);
+    --accent: #c06b32;
+    --accent-strong: #9a4f27;
+    --cream: #faf0de;
+    --espresso: #3b2417;
+  }
+
+  body.dark {
+    --page-bg: #17130f;
+    --page-text: #f0e9df;
+    --muted: #a59c91;
+    --window-bg: #221d18;
+    --window-border: rgba(255, 255, 255, .1);
+    --pop-bg: linear-gradient(135deg, #2b231d, #221b16 55%, #1e1813);
+    --pop-border: rgba(255, 255, 255, .1);
+    --fill4: rgba(255, 255, 255, .04);
+    --fill6: rgba(255, 255, 255, .06);
+    --fill7: rgba(255, 255, 255, .07);
+    --fill8: rgba(255, 255, 255, .09);
+    --sep: rgba(255, 255, 255, .09);
+    --group-bg: rgba(255, 255, 255, .055);
+    --group-border: rgba(255, 255, 255, .07);
+    --text2: rgba(255, 255, 255, .6);
+    --switch-off: rgba(255, 255, 255, .2);
+    --menu-bg: #2b231d;
+    --menu-border: rgba(255, 255, 255, .1);
+    --shadow: 0 18px 44px rgba(0, 0, 0, .5), 0 2px 7px rgba(0, 0, 0, .35);
+  }
+
+  * { box-sizing: border-box; }
+  html { font-size: 16px; }
+  body {
+    margin: 0;
+    background: var(--page-bg);
+    color: var(--page-text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    transition: background .2s ease, color .2s ease;
+    padding: 44px 40px 80px;
+  }
+  .page { max-width: 1780px; margin: 0 auto; }
+
+  .page-head { display: flex; align-items: flex-start; gap: 28px; justify-content: space-between; margin-bottom: 22px; }
+  .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 1.7px; color: var(--accent-strong); text-transform: uppercase; }
+  h1 { font-size: 34px; line-height: 1.12; letter-spacing: -.9px; margin: 8px 0 10px; font-weight: 800; }
+  .lead { margin: 0; font-size: 14px; line-height: 1.6; color: var(--muted); max-width: 760px; }
+  .theme-btn { border: 1px solid var(--window-border); background: var(--fill6); color: var(--page-text); font: inherit; font-size: 12px; font-weight: 600; padding: 8px 14px; border-radius: 9px; cursor: pointer; white-space: nowrap; }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 34px; }
+  .pill { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--window-border); background: var(--fill4); font-size: 12px; color: var(--muted); font-weight: 500; }
+  .pill b { color: var(--page-text); font-weight: 650; }
+
+  h2 { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin: 38px 0 12px; font-weight: 700; }
+  h2 .num { color: var(--accent-strong); margin-right: 8px; }
+  .section-note { font-size: 12px; color: var(--muted); margin: -4px 0 16px; }
+  .row-wrap { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 22px; }
+  .stack-wrap { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 22px; }
+  .item { display: flex; flex-direction: column; gap: 9px; }
+  .item-label { font-size: 11.5px; color: var(--muted); font-weight: 500; padding-left: 2px; }
+  .item-label b { color: var(--page-text); font-weight: 650; }
+
+  /* ----- icons ----- */
+  .ic { width: 1em; height: 1em; display: block; flex: none; }
+  .cup-icon { width: 18px; height: 18px; }
+  .moon-icon { width: 15px; height: 15px; }
+
+  /* ----- menu bar strip ----- */
+  .menubar { display: flex; align-items: center; gap: 22px; padding: 11px 18px; background: #2c2622; border-radius: 12px; color: #f4eee6; width: fit-content; box-shadow: 0 6px 18px rgba(30, 20, 12, .22); }
+  .mb-item { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; letter-spacing: -.1px; color: #f4eee6; opacity: .95; }
+  .mb-item .cup-icon { width: 17px; height: 17px; }
+  .mb-item .count { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; font-weight: 600; }
+  .mb-item.dim { opacity: .45; }
+  .mb-caption { display: flex; gap: 26px; margin-top: 11px; font-size: 11.5px; color: var(--muted); }
+
+  /* ----- popover ----- */
+  .popover { width: 336px; height: 384px; padding: 18px; border-radius: 14px; background: var(--pop-bg); border: 1px solid var(--pop-border); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 14px; overflow: hidden; }
+  .pop-head { display: flex; align-items: center; gap: 11px; }
+  .logo { width: 40px; height: 40px; border-radius: 11px; background: linear-gradient(135deg, #e08a42, #63331b); display: grid; place-items: center; color: var(--cream); box-shadow: 0 3px 8px rgba(59, 36, 23, .2); flex: none; }
+  .logo .cup-icon { width: 18px; height: 18px; }
+  .pop-title { flex: 1; min-width: 0; }
+  .pop-name { font-size: 20px; font-weight: 800; letter-spacing: -.3px; line-height: 1.1; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "SF Pro Display", "Helvetica Neue", Arial, sans-serif; }
+  .pop-tag { font-size: 11.5px; line-height: 1.3; color: var(--text2); margin-top: 2px; white-space: nowrap; }
+  .icon-btn { width: 28px; height: 28px; border-radius: 8px; background: var(--fill6); display: grid; place-items: center; color: var(--text2); font-size: 15px; line-height: 1; flex: none; border: none; }
+  .icon-btn .ic { width: 14px; height: 14px; }
+
+  .status-card { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 18px; background: var(--fill6); border: 1px solid var(--fill6); flex: none; }
+  .status-card.active { background: linear-gradient(135deg, #b05a28, #63331b); color: #fff; border-color: rgba(255, 255, 255, .16); }
+  .status-icon { width: 46px; height: 46px; border-radius: 50%; background: var(--fill6); color: var(--text2); display: grid; place-items: center; flex: none; }
+  .status-card.active .status-icon { background: rgba(255, 255, 255, .18); color: #fff; }
+  .status-icon .cup-icon { width: 20px; height: 20px; }
+  .status-icon .moon-icon { width: 17px; height: 17px; }
+  .status-copy { flex: 1; min-width: 0; }
+  .status-title { font-size: 16px; font-weight: 650; letter-spacing: -.2px; line-height: 1.2; }
+  .status-sub { font-size: 12px; line-height: 1.35; color: var(--text2); margin-top: 3px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .status-card.active .status-sub { color: rgba(255, 255, 255, .92); }
+  .cta { flex: none; border: none; font: inherit; font-size: 13px; font-weight: 650; border-radius: 999px; padding: 7px 14px; cursor: default; background: var(--accent-strong); color: #fff; }
+  .status-card.active .cta { background: rgba(255, 255, 255, .92); color: var(--espresso); }
+
+  .duration-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+  .duration-label { font-size: 10.5px; font-weight: 700; letter-spacing: 1.2px; color: var(--text2); }
+  .duration-hint { font-size: 10px; color: var(--text2); }
+  .chips { display: flex; gap: 6px; }
+  .chip { flex: 1; height: 30px; border-radius: 8px; background: var(--fill7); color: rgba(var(--page-text), 0); display: grid; place-items: center; font-size: 12px; font-weight: 650; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "SF Pro Text", Arial, sans-serif; color: var(--page-text); opacity: .9; white-space: nowrap; }
+  .chip.selected { background: var(--accent-strong); color: #fff; opacity: 1; }
+  .chip.dim { color: var(--text2); }
+
+  .display-row { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 13px; background: var(--fill4); flex: none; }
+  .display-icon { width: 30px; height: 30px; border-radius: 9px; background: rgba(192, 107, 50, .14); color: var(--accent); display: grid; place-items: center; flex: none; }
+  .display-copy { flex: 1; min-width: 0; }
+  .display-title { font-size: 13px; font-weight: 550; line-height: 1.25; }
+  .display-sub { font-size: 11px; color: var(--text2); margin-top: 2px; line-height: 1.3; white-space: nowrap; }
+  .switch { width: 31px; height: 19px; border-radius: 999px; background: var(--switch-off); position: relative; flex: none; display: inline-block; }
+  .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .22); transition: transform .15s ease; }
+  .switch.on { background: var(--accent); }
+  .switch.on::after { transform: translateX(12px); }
+
+  .pop-footer { display: flex; align-items: center; gap: 8px; margin-top: auto; }
+  .fbtn { display: flex; align-items: center; gap: 5px; padding: 7px 10px; border-radius: 9px; background: var(--fill6); border: none; color: var(--text-primary, var(--page-text)); font: inherit; font-size: 11.5px; font-weight: 550; white-space: nowrap; }
+  .fbtn .ic { width: 12px; height: 12px; }
+  .fbtn.ghost { color: var(--text2); background: transparent; padding: 7px 4px; }
+
+  /* ----- context menu ----- */
+  .menu-pair { display: flex; align-items: flex-start; gap: 14px; }
+  .menu { width: 252px; border-radius: 9px; background: var(--menu-bg); border: 1px solid var(--menu-border); box-shadow: var(--shadow); padding: 5px 0; font-size: 13px; }
+  .mi { padding: 5px 14px 5px 26px; display: flex; align-items: center; justify-content: space-between; gap: 14px; position: relative; white-space: nowrap; }
+  .mi .check { position: absolute; left: 10px; font-size: 12px; color: var(--page-text); }
+  .mi .arrow { color: var(--muted); font-size: 11px; }
+  .mi .short { color: var(--muted); font-size: 12px; margin-left: auto; }
+  .mi.bold { font-weight: 650; }
+  .sep { height: 1px; background: var(--sep); margin: 5px 12px; }
+  .submenu { margin-top: 30px; }
+  .menu-note { font-size: 11.5px; color: var(--muted); margin-top: 12px; line-height: 1.6; }
+
+  /* ----- settings window ----- */
+  .window { width: 580px; height: 520px; border-radius: 13px; background: var(--window-bg); border: 1px solid var(--window-border); box-shadow: var(--shadow); display: flex; flex-direction: column; overflow: hidden; }
+  .win-top { height: 34px; display: flex; align-items: center; gap: 7px; padding: 0 14px; border-bottom: 1px solid var(--sep); flex: none; }
+  .tl { width: 11px; height: 11px; border-radius: 50%; flex: none; }
+  .tl.r { background: #ff5f57; } .tl.y { background: #febc2e; } .tl.g { background: #28c840; }
+  .win-title { flex: 1; text-align: center; font-size: 12.5px; font-weight: 600; color: var(--text2); padding-right: 38px; }
+  .tabs { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 12px 10px; border-bottom: 1px solid var(--sep); flex: none; }
+  .tab { padding: 5px 14px; border-radius: 7px; font-size: 12px; font-weight: 550; color: var(--text2); }
+  .tab.selected { background: var(--fill8); color: var(--page-text); }
+  .form { flex: 1; padding: 14px 20px 12px; display: flex; flex-direction: column; gap: 15px; overflow: hidden; }
+  .group-title { font-size: 11px; font-weight: 650; color: var(--text2); margin: 0 0 6px 8px; }
+  .group-card { background: var(--group-bg); border: 1px solid var(--group-border); border-radius: 10px; overflow: hidden; }
+  .grow { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 12px; min-height: 42px; font-size: 13px; border-bottom: 1px solid var(--sep); }
+  .grow:last-child { border-bottom: none; }
+  .grow .lbl { line-height: 1.3; }
+  .grow .value { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .grow .caption-inline { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.3; }
+  .note { padding: 8px 12px 10px; font-size: 11px; line-height: 1.45; color: var(--muted); border-top: 1px solid var(--sep); }
+  .note.orange { color: #c2581d; }
+  .grow.col { flex-direction: column; align-items: stretch; gap: 10px; }
+  .grow.col .slider-row { display: flex; align-items: center; gap: 10px; }
+  .slider { flex: 1; height: 4px; border-radius: 2px; background: var(--fill8); position: relative; }
+  .slider::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 20%; border-radius: 2px; background: var(--accent); opacity: .8; }
+  .slider::after { content: ""; position: absolute; left: 20%; top: 50%; transform: translate(-50%, -50%); width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .28); border: 1px solid var(--window-border); }
+  .slider-label { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .picker { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 7px; background: var(--fill6); color: var(--page-text); font-size: 12.5px; font-weight: 550; }
+  .picker .chev { color: var(--muted); font-size: 10px; }
+
+  .about { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; }
+  .about .logo { width: 86px; height: 86px; border-radius: 23px; }
+  .about .logo .cup-icon { width: 38px; height: 38px; }
+  .about h3 { margin: 6px 0 0; font-size: 28px; font-weight: 800; letter-spacing: -.5px; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "SF Pro Display", Arial, sans-serif; }
+  .about .ver { font-size: 11.5px; color: var(--muted); }
+  .about .tagline { font-size: 14px; color: var(--page-text); }
+  .about .links { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-top: 6px; }
+  .about .links a { color: var(--accent-strong); text-decoration: none; font-weight: 600; }
+  .about .fine { font-size: 11px; color: var(--muted); }
+  .about .quit { margin-top: 8px; padding: 6px 16px; border: 1px solid var(--window-border); border-radius: 8px; background: var(--fill4); color: var(--page-text); font: inherit; font-size: 12.5px; font-weight: 550; }
+  .bullets { padding: 10px 12px; font-size: 11px; color: var(--muted); line-height: 1.55; display: flex; flex-direction: column; gap: 6px; }
+  .bullets span::before { content: "•"; margin-right: 6px; color: var(--accent-strong); }
+
+  .footnote { margin-top: 42px; font-size: 11px; color: var(--muted); border-top: 1px solid var(--sep); padding-top: 14px; }
+  @media (max-width: 1500px) { .page { max-width: 1250px; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="cup-outline" viewBox="0 0 24 24">
+      <path d="M4 8h12v7.2c0 2-1.5 3.8-3.6 3.8H7.6C5.6 19 4 17.2 4 15.2V8Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M16 9.5h1.6c1.8 0 3.2 1.4 3.2 3.2s-1.4 3.2-3.2 3.2H16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M3.2 21h13.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="cup-fill" viewBox="0 0 24 24">
+      <path d="M4 8h12v7.2c0 2-1.5 3.8-3.6 3.8H7.6C5.6 19 4 17.2 4 15.2V8Z" fill="currentColor"/>
+      <path d="M16 9.5h1.6c1.8 0 3.2 1.4 3.2 3.2s-1.4 3.2-3.2 3.2H16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M3.2 21h13.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="moon" viewBox="0 0 24 24">
+      <path d="M20.2 14.3A8.6 8.6 0 0 1 9.7 3.8a8.9 8.9 0 1 0 10.5 10.5Z" fill="currentColor"/>
+    </symbol>
+    <symbol id="lock" viewBox="0 0 24 24">
+      <rect x="5" y="10.5" width="14" height="9.5" rx="2.2" fill="currentColor"/>
+      <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="gear" viewBox="0 0 24 24">
+      <path d="M12 8.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2Z" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="12" cy="12" r="4.8" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="page">
+  <div class="page-head">
+    <div>
+      <div class="eyebrow">Decaf · UI Design Mockup · v0.1</div>
+      <h1>Let the screen rest.<br>Keep the Mac awake.</h1>
+      <p class="lead">咖啡因减半：屏幕可以变暗、息屏、锁屏，主机只阻止空闲休眠。下面是全部界面的设计稿——先看设计，设计定稿后再写实现。</p>
+    </div>
+    <button class="theme-btn" onclick="document.body.classList.toggle('dark')">⇄ 切换浅色 / 深色主题</button>
+  </div>
+
+  <div class="pill-row">
+    <span class="pill"><b>默认</b> 允许息屏 · 允许锁屏 · 只防空闲休眠</span>
+    <span class="pill"><b>7 档时长</b> 10m → 8h → ∞</span>
+    <span class="pill"><b>Caffeine 模式</b> 一开关切回屏幕常亮</span>
+    <span class="pill"><b>0 特权 helper</b> · 无遥测 · MIT</span>
+  </div>
+
+  <!-- 01 MENU BAR -->
+  <h2><span class="num">01</span> 菜单栏状态</h2>
+  <div class="menubar">
+    <div class="mb-item dim"><span></span><span>Tailscale</span></div>
+    <div class="mb-item dim"><span>◉</span><span>FlClash</span></div>
+    <div class="mb-item"><svg class="cup-icon"><use href="#cup-outline"/></svg><span>Decaf</span></div>
+    <div class="mb-item"><svg class="cup-icon"><use href="#cup-fill"/></svg><span class="count">1h 58m</span></div>
+    <div class="mb-item"><svg class="cup-icon"><use href="#cup-fill"/></svg><span class="count">∞</span></div>
+  </div>
+  <div class="mb-caption">
+    <span>空洞图标 → 空闲（无标题）</span>
+    <span>实心杯 + 剩余时间 → 定时中</span>
+    <span>实心杯 + ∞ → 无限中</span>
+    <span>左键开面板 · 右键开菜单</span>
+  </div>
+
+  <!-- 02 POPOVERS -->
+  <h2><span class="num">02</span> 左键弹出面板 · 四个状态</h2>
+  <p class="section-note">336 × 384 pt · padding 18 · 14pt 段落间距 · 状态卡是唯一视觉主角。<br>四个状态：空闲（灰卡） / 定时中 / 无限中 / 屏幕常亮模式。</p>
+  <div class="row-wrap">
+
+    <!-- idle -->
+    <div class="item">
+      <div class="popover">
+        <div class="pop-head">
+          <div class="logo"><svg class="cup-icon"><use href="#cup-fill"/></svg></div>
+          <div class="pop-title"><div class="pop-name">Decaf</div><div class="pop-tag">Screen off is fine. Sleep is not.</div></div>
+          <button class="icon-btn"><svg class="ic"><use href="#gear"/></svg></button>
+        </div>
+        <div class="status-card">
+          <div class="status-icon"><svg class="moon-icon"><use href="#moon"/></svg></div>
+          <div class="status-copy"><div class="status-title">Normal sleep</div><div class="status-sub">Display and Mac can sleep.</div></div>
+          <button class="cta">Start</button>
+        </div>
+        <div class="duration">
+          <div class="duration-head"><span class="duration-label">KEEP AWAKE FOR</span></div>
+          <div class="chips"><span class="chip">10m</span><span class="chip">30m</span><span class="chip">1h</span><span class="chip">2h</span><span class="chip">4h</span><span class="chip">8h</span><span class="chip">∞</span></div>
+        </div>
+        <div class="display-row">
+          <div class="display-icon"><svg class="moon-icon"><use href="#moon"/></svg></div>
+          <div class="display-copy"><div class="display-title">Let the display sleep</div><div class="display-sub">Screen may dim, lock and turn off.</div></div>
+          <span class="switch on"></span>
+        </div>
+        <div class="pop-footer">
+          <button class="fbtn"><svg class="ic"><use href="#lock"/></svg>Lock Screen</button>
+          <button class="fbtn"><svg class="ic"><use href="#moon"/></svg>Display Off</button>
+          <span style="flex:1"></span>
+          <button class="fbtn ghost">Quit</button>
+        </div>
+      </div>
+      <div class="item-label"><b>① 空闲</b> — 灰卡 · moon.zzz · Start</div>
+    </div>
+
+    <!-- timed active -->
+    <div class="item">
+      <div class="popover">
+        <div class="pop-head">
+          <div class="logo"><svg class="cup-icon"><use href="#cup-fill"/></svg></div>
+          <div class="pop-title"><div class="pop-name">Decaf</div><div class="pop-tag">Screen off is fine. Sleep is not.</div></div>
+          <button class="icon-btn"><svg class="ic"><use href="#gear"/></svg></button>
+        </div>
+        <div class="status-card active">
+          <div class="status-icon"><svg class="cup-icon"><use href="#cup-fill"/></svg></div>
+          <div class="status-copy"><div class="status-title">Mac is awake</div><div class="status-sub">Ends 13:42 · 1h 58m left</div></div>
+          <button class="cta">Stop</button>
+        </div>
+        <div class="duration">
+          <div class="duration-head"><span class="duration-label">KEEP AWAKE FOR</span><span class="duration-hint">tap to restart</span></div>
+          <div class="chips"><span class="chip">10m</span><span class="chip">30m</span><span class="chip selected">1h</span><span class="chip">2h</span><span class="chip">4h</span><span class="chip">8h</span><span class="chip">∞</span></div>
+        </div>
+        <div class="display-row">
+          <div class="display-icon"><svg class="moon-icon"><use href="#moon"/></svg></div>
+          <div class="display-copy"><div class="display-title">Let the display sleep</div><div class="display-sub">Screen may dim, lock and turn off.</div></div>
+          <span class="switch on"></span>
+        </div>
+        <div class="pop-footer">
+          <button class="fbtn"><svg class="ic"><use href="#lock"/></svg>Lock Screen</button>
+          <button class="fbtn"><svg class="ic"><use href="#moon"/></svg>Display Off</button>
+          <span style="flex:1"></span>
+          <button class="fbtn ghost">Quit</button>
+        </div>
+      </div>
+      <div class="item-label"><b>② 定时中</b> — 渐变状态卡 · 倒计时 · 选中 1h · Stop</div>
+    </div>
+
+    <!-- infinite -->
+    <div class="item">
+      <div class="popover">
+        <div class="pop-head">
+          <div class="logo"><svg class="cup-icon"><use href="#cup-fill"/></svg></div>
+          <div class="pop-title"><div class="pop-name">Decaf</div><div class="pop-tag">Screen off is fine. Sleep is not.</div></div>
+          <button class="icon-btn"><svg class="ic"><use href="#gear"/></svg></button>
+        </div>
+        <div class="status-card active">
+          <div class="status-icon"><svg class="cup-icon"><use href="#cup-fill"/></svg></div>
+          <div class="status-copy"><div class="status-title">Mac is awake</div><div class="status-sub">Until you stop it</div></div>
+          <button class="cta">Stop</button>
+        </div>
+        <div class="duration">
+          <div class="duration-head"><span class="duration-label">KEEP AWAKE FOR</span><span class="duration-hint">tap to restart</span></div>
+          <div class="chips"><span class="chip">10m</span><span class="chip">30m</span><span class="chip">1h</span><span class="chip">2h</span><span class="chip">4h</span><span class="chip">8h</span><span class="chip selected">∞</span></div>
+        </div>
+        <div class="display-row">
+          <div class="display-icon"><svg class="moon-icon"><use href="#moon"/></svg></div>
+          <div class="display-copy"><div class="display-title">Let the display sleep</div><div class="display-sub">Screen may dim, lock and turn off.</div></div>
+          <span class="switch on"></span>
+        </div>
+        <div class="pop-footer">
+          <button class="fbtn"><svg class="ic"><use href="#lock"/></svg>Lock Screen</button>
+          <button class="fbtn"><svg class="ic"><use href="#moon"/></svg>Display Off</button>
+          <span style="flex:1"></span>
+          <button class="fbtn ghost">Quit</button>
+        </div>
+      </div>
+      <div class="item-label"><b>③ 无限中</b> — “Until you stop it” · ∞ 高亮</div>
+    </div>
+
+    <!-- display stays on -->
+    <div class="item">
+      <div class="popover">
+        <div class="pop-head">
+          <div class="logo"><svg class="cup-icon"><use href="#cup-fill"/></svg></div>
+          <div class="pop-title"><div class="pop-name">Decaf</div><div class="pop-tag">Screen off is fine. Sleep is not.</div></div>
+          <button class="icon-btn"><svg class="ic"><use href="#gear"/></svg></button>
+        </div>
+        <div class="status-card active">
+          <div class="status-icon"><svg class="cup-icon"><use href="#cup-fill"/></svg></div>
+          <div class="status-copy"><div class="status-title">Mac is awake</div><div class="status-sub">Ends 15:00 · 2h 0m left</div></div>
+          <button class="cta">Stop</button>
+        </div>
+        <div class="duration">
+          <div class="duration-head"><span class="duration-label">KEEP AWAKE FOR</span><span class="duration-hint">tap to restart</span></div>
+          <div class="chips"><span class="chip">10m</span><span class="chip">30m</span><span class="chip">1h</span><span class="chip selected">2h</span><span class="chip">4h</span><span class="chip">8h</span><span class="chip">∞</span></div>
+        </div>
+        <div class="display-row">
+          <div class="display-icon"><svg class="moon-icon"><use href="#moon"/></svg></div>
+          <div class="display-copy"><div class="display-title">Let the display sleep</div><div class="display-sub">Screen stays on — Caffeine mode.</div></div>
+          <span class="switch"></span>
+        </div>
+        <div class="pop-footer">
+          <button class="fbtn"><svg class="ic"><use href="#lock"/></svg>Lock Screen</button>
+          <button class="fbtn"><svg class="ic"><use href="#moon"/></svg>Display Off</button>
+          <span style="flex:1"></span>
+          <button class="fbtn ghost">Quit</button>
+        </div>
+      </div>
+      <div class="item-label"><b>④ 屏幕常亮模式</b> — 开关 OFF · 文案切到 classic Caffeine mode</div>
+    </div>
+  </div>
+
+  <!-- 03 CONTEXT MENU -->
+  <h2><span class="num">03</span> 右键上下文菜单</h2>
+  <div class="menu-pair">
+    <div class="menu">
+      <div class="mi bold">Stop Keeping Awake</div>
+      <div class="mi">Keep Awake For <span class="arrow">▸</span></div>
+      <div class="sep"></div>
+      <div class="mi"><span class="check">✓</span>Let the Display Sleep</div>
+      <div class="sep"></div>
+      <div class="mi">Settings… <span class="short">⌘,</span></div>
+      <div class="mi">About Decaf</div>
+      <div class="sep"></div>
+      <div class="mi">Quit Decaf <span class="short">⌘Q</span></div>
+    </div>
+    <div class="menu submenu">
+      <div class="mi">10m</div>
+      <div class="mi">30m</div>
+      <div class="mi"><span class="check">✓</span>1h</div>
+      <div class="mi">2h</div>
+      <div class="mi">4h</div>
+      <div class="mi">8h</div>
+      <div class="mi">∞</div>
+    </div>
+    <div class="menu-note">第一项动态：<b>Start Keeping Awake</b> / <b>Stop Keeping Awake</b>。<br>“Keep Awake For ▸” 子菜单，当前时长打勾。<br>“Let the Display Sleep” 是可勾选项（对应 allowDisplaySleep）。<br>Settings… 打开设置并选中 General；About Decaf 打开 About。</div>
+  </div>
+
+  <!-- 04 SETTINGS -->
+  <h2><span class="num">04</span> 设置窗口 · 三个标签页</h2>
+  <p class="section-note">580 × 520 pt · 原生分组表单（grouped Form） · 浅/深色自适应。默认值见各开关：OFF = 灰，ON = 焦糖。</p>
+  <div class="stack-wrap">
+
+    <!-- General -->
+    <div class="item">
+      <div class="window">
+        <div class="win-top"><span class="tl r"></span><span class="tl y"></span><span class="tl g"></span><span class="win-title">Decaf Settings</span></div>
+        <div class="tabs"><span class="tab selected">General</span><span class="tab">Behavior</span><span class="tab">About</span></div>
+        <div class="form">
+          <div class="group">
+            <div class="group-title">Startup</div>
+            <div class="group-card">
+              <div class="grow"><span class="lbl">Launch Decaf at login</span><span class="switch"></span></div>
+              <div class="grow"><span class="lbl">Start a session when Decaf launches</span><span class="switch"></span></div>
+              <div class="note">Runs every time the app launches, including at login. The default duration is used.</div>
+            </div>
+          </div>
+          <div class="group">
+            <div class="group-title">Menu bar</div>
+            <div class="group-card">
+              <div class="grow"><span class="lbl">Show remaining time in the menu bar</span><span class="switch on"></span></div>
+            </div>
+          </div>
+          <div class="group">
+            <div class="group-title">Default session</div>
+            <div class="group-card">
+              <div class="grow"><span class="lbl">Default duration</span><span class="picker">1h <span class="chev">▾</span></span></div>
+              <div class="note">Used by Start, the menu bar toggle and “start a session when Decaf launches”.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="item-label"><b>General</b> — 启动、菜单栏、默认时长</div>
+    </div>
+
+    <!-- Behavior -->
+    <div class="item">
+      <div class="window">
+        <div class="win-top"><span class="tl r"></span><span class="tl y"></span><span class="tl g"></span><span class="win-title">Decaf Settings</span></div>
+        <div class="tabs"><span class="tab">General</span><span class="tab selected">Behavior</span><span class="tab">About</span></div>
+        <div class="form">
+          <div class="group">
+            <div class="group-title">Display</div>
+            <div class="group-card">
+              <div class="grow"><span class="lbl">Let the display sleep during a session</span><span class="switch on"></span></div>
+              <div class="note">Decaf blocks only idle system sleep; the screen keeps its normal display-sleep and lock-screen schedule. Turn this off to keep the display awake like classic Caffeine.</div>
+            </div>
+          </div>
+          <div class="group">
+            <div class="group-title">Battery</div>
+            <div class="group-card">
+              <div class="grow"><span class="lbl">Stop when the battery is low</span><span class="switch on"></span></div>
+              <div class="grow col"><div class="lbl">Stop at <span class="value" style="float:right">20%</span></div><div class="slider-row"><span class="slider-label">5%</span><div class="slider"></div><span class="slider-label">80%</span></div></div>
+              <div class="note">Battery: 91% · charging — stop only applies on battery power and while not charging.</div>
+            </div>
+          </div>
+          <div class="group">
+            <div class="group-title">Good to know</div>
+            <div class="group-card">
+              <div class="bullets">
+                <span>Quit or crash → the assertion is released automatically.</span>
+                <span>Closing the lid or Apple menu Sleep still sleeps.</span>
+                <span>No privileged helper · no telemetry · no account.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="item-label"><b>Behavior</b> — 屏幕休眠、低电量阈值、说明</div>
+    </div>
+
+    <!-- About -->
+    <div class="item">
+      <div class="window">
+        <div class="win-top"><span class="tl r"></span><span class="tl y"></span><span class="tl g"></span><span class="win-title">Decaf Settings</span></div>
+        <div class="tabs"><span class="tab">General</span><span class="tab">Behavior</span><span class="tab selected">About</span></div>
+        <div class="about">
+          <div class="logo"><svg class="cup-icon"><use href="#cup-fill"/></svg></div>
+          <h3>Decaf</h3>
+          <div class="ver">Version 0.1.0</div>
+          <div class="tagline">The screen can rest. The Mac stays awake.</div>
+          <div class="links"><a href="https://github.com/greatyingzi/decaf">GitHub</a><span>·</span><span>MIT License</span></div>
+          <div class="fine">Open source · No telemetry · No accounts</div>
+          <button class="quit">Quit Decaf</button>
+        </div>
+      </div>
+      <div class="item-label"><b>About</b> — 标记、版本、GitHub / MIT、退出</div>
+    </div>
+  </div>
+
+  <div class="footnote">Decaf · UI Design Mockup v0.1 · 2026-12-27 · 工作稿，待评审。所有尺寸为 pt，视觉稿与最终 SwiftUI 实现一一对应；设计定稿后才开始写代码。</div>
+</div>
+<script>
+  if (location.hash === '#dark') document.body.classList.add('dark');
+</script>
+</body>
+</html>
