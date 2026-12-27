@@ -1,7 +1,7 @@
 # Stamina UI redesign — final QA
 
 **Artifact:** Stamina v0.2.1 (Volt & Ink redesign), 2026-12-27
-**References:** [reference-board.md](reference-board.md) · [design-spec.md](design-spec.md) · [direction-board.png](direction-board.png) · [contact-sheet.png](contact-sheet.png) · final renders in ../app-preview-v3/
+**References:** [reference-board.md](reference-board.md) · [design-spec.md](design-spec.md) · [direction-board.png](direction-board.png) · final renders in ../app-preview-v3/
 
 ## What the user asked for
 
@@ -37,7 +37,7 @@
 
 | # | Item | Score | Evidence |
 |---|---|---:|---|
-| 1 | Reference & identity | 4 | contact sheet: ink field + one accent from Raycast, dials from Stats, airy light from Things; custom S mark; no Caffeine cues |
+| 1 | Reference & identity | 4 | reference board: ink field + one accent from Raycast, dials from Stats, airy light from Things; custom S mark; no Caffeine cues |
 | 2 | 2-second readability & hierarchy | 4 | one dark hero per module; Awake = state + Stop, Charging = battery dial + holding state, Fans = two RPM dials; 66×90 thumbnail still shows the hero block |
 | 3 | Craft / component design | 4 | custom S ribbon, dials, band bar, chips, switches, steppers; one radius/spacing system; no stock card look |
 | 4 | Color / type / layout | 4 | token table in spec; ratios above; SF Pro + Rounded + monospaced digits; equal tab rail and card grid |
@@ -52,7 +52,7 @@
 
 ## 50:50 / thumb / process checks
 
-- 50:50 contact sheet: [contact-sheet.png](contact-sheet.png). New screens use the same meter/ink/single-accent language as Stats/Raycast, but keep a compact utility density (unlike Stats) and a light calm field (like Things) without oversized emptiness.
+- 50:50 comparison: references are linked in [reference-board.md](reference-board.md). New screens use the same meter/ink/single-accent language as Stats/Raycast, but keep a compact utility density (unlike Stats) and a light calm field (like Things) without oversized emptiness.
 - 90px thumbnail: 66×90 renders still show the dark hero block and the selected rail; body text is expected to disappear at that size, the module state and primary action stay identifiable.
 - Three directions: [direction-board.png](direction-board.png) — A Volt & Ink chosen; B Mist & Cobalt rejected as generic dashboard; C Solar Graphite rejected as too close to warm widget/Caffeine territory.
 - Four critique rounds are recorded in this document and the spec; the biggest wins were (1) removing Form from Settings, (2) anchoring the popover footer and using one content lane, (3) replacing cup/caramel with S/ink/volt, (4) fixing token contrast.

@@ -16,7 +16,7 @@ A design-only follow-up to v0.2.0. The three core modules, helper and SMC behavi
 
 - swift build passes; --selftest passes; release bundle codesign verifies; installed Stamina 0.2.1 runs with helper wire 3.
 - 10 UI renders: 5 popover states incl. dark mode, 5 full-page settings views in ../app-preview-v3/.
-- Reference board, 3-direction sketch board, 50:50 contact sheet, and 10-point quality gate: all in docs/ui-redesign/. Average 4.0/5.0, no item ≤2, verdict “production candidate”; gaps listed in final-qa.md.
+- Reference board, 3-direction sketch board, and 10-point quality gate: all in docs/ui-redesign/. Average 4.0/5.0, no item ≤2, verdict “production candidate”; gaps listed in final-qa.md.
 - Contrast measured: light secondary 6.0:1 on canvas, muted 5.23:1, accentStrong 4.8:1 on white, ink on volt 13.5:1, white on hero 10.0:1, dark muted 5.43:1 on dark surface.
 - Margin stability: all module renders are the same 672×912 frame; header/rail/content top/footer are anchored by shared layout tokens; all Settings pages use the same page header and outer insets (the only variable region is the right-hand scroll content).
 - Feature behavior unchanged from v0.2.0: live firmware charge 85/80 (bfF0=02 / bfD0=85 / bfE0=80), charge off/on, band change, fan manual/auto, kill -9 fail-safe, helper restart recovery, lid pmset lease, all previously verified.
