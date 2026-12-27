@@ -17,9 +17,7 @@ Everything else is deliberately left out: each module does only its core job. No
 
 ## Promo
 
-<p align="center">
-  https://github.com/user-attachments/assets/0e108734-f6ba-49c5-ab8b-d137ca1acfff
-</p>
+https://github.com/user-attachments/assets/0e108734-f6ba-49c5-ab8b-d137ca1acfff
 
 <p align="center"><a href="docs/promo/Stamina-promo.mp4">Download the 16 s promo MP4</a> · <a href="docs/promo/poster.png">poster</a> · <a href="docs/promo/README.md">storyboard, source and QA</a></p>
 
