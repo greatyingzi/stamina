@@ -69,7 +69,7 @@ brew install --cask decaf
 
 ### Release zip
 
-1. Download `Decaf-0.1.0.zip` from the [latest release](https://github.com/greatyingzi/decaf/releases/latest).
+1. Download `Decaf-0.1.1.zip` from the [latest release](https://github.com/greatyingzi/decaf/releases/latest).
 2. Unzip `Decaf.app` into /Applications.
 3. Remove quarantine if Gatekeeper complains (ad-hoc signed, not notarised):
    ```sh

@@ -26,6 +26,8 @@ protocol LidAwakeControlling {
 /// disablesleep setting and restores it on connection loss or helper restart.
 final class LidHelperClient: LidAwakeControlling {
     private var connection: NSXPCConnection?
+    /// Called on the main queue when the XPC connection is invalidated (helper crash/restart/absent).
+    var onConnectionInvalidated: (() -> Void)?
 
     private func ensureConnection() -> NSXPCConnection? {
         if let connection = connection {
@@ -34,7 +36,10 @@ final class LidHelperClient: LidAwakeControlling {
         let newConnection = NSXPCConnection(machServiceName: DecafHelperConstants.machService, options: [])
         newConnection.remoteObjectInterface = NSXPCInterface(with: DecafLidHelperProtocol.self)
         newConnection.invalidationHandler = { [weak self] in
-            DispatchQueue.main.async { self?.connection = nil }
+            DispatchQueue.main.async {
+                self?.connection = nil
+                self?.onConnectionInvalidated?()
+            }
         }
         newConnection.resume()
         connection = newConnection
@@ -43,8 +48,12 @@ final class LidHelperClient: LidAwakeControlling {
 
     private func proxy(errorHandler: @escaping () -> Void) -> DecafLidHelperProtocol? {
         guard let connection = ensureConnection() else { return nil }
-        let proxy = connection.remoteObjectProxyWithErrorHandler { _ in
-            DispatchQueue.main.async { errorHandler() }
+        let proxy = connection.remoteObjectProxyWithErrorHandler { [weak self] _ in
+            DispatchQueue.main.async {
+                self?.connection?.invalidate()
+                self?.connection = nil
+                errorHandler()
+            }
         }
         return proxy as? DecafLidHelperProtocol
     }

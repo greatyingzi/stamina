@@ -91,6 +91,12 @@
   - decaf://lid?value=off 移除 PreventSystemSleep；on 加回。
   - 登录项文件与 launchctl print gui/501/com.greatyingzi.decaf.login 存在；单实例 pgrep 只有一份。
   - helper 安装需要一次管理员密码；若未批准，lid 仅靠 AC 上的 PreventSystemSleep 兜底，UI 显示 helper 未运行。
+- 实测（helper 已安装，v0.1.1）：
+  - Stop → SleepDisabled 0、pending 清空；Start → SleepDisabled 1、pending 写入。
+  - lid:off → helper release、SleepDisabled 0；lid:on → re-acquire、1。
+  - 正常 Quit / kill -9 → XPC invalidate → helper 释放最后一个 lease（日志实测）→ SleepDisabled 0；重新打开后自动 acquire → 1。
+  - helper 重启 live 测试需要 root kickstart（普通用户 Operation not permitted）；但 LidSleepPolicy 的“启动见 pending 先恢复 0”已由 selftest 覆盖，pending 文件在实测中确实存在。
+  - 踩坑修复：早期用 lidAcquireInFlight 门控，helper 未装时首次 acquire 挂起导致 Stop/Start 后不重取 lease；已移除门控，改为 tick/refresh 重试 + XPC 错误重置连接 + invalidation 回调清零 lidLeaseActive。
 
 ## 9. 已知限制 / v0.2 候选
 

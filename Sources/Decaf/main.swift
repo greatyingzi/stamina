@@ -6,7 +6,7 @@ import ServiceManagement
 let arguments = CommandLine.arguments
 
 if arguments.contains("--version") {
-    print("Decaf 0.1.0")
+    print("Decaf \(DecafVersion.current)")
     exit(0)
 }
 

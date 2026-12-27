@@ -221,7 +221,7 @@ struct AboutSettingsView: View {
             DecafLogo(size: 86)
             Text("Decaf")
                 .font(.system(size: 28, weight: .bold, design: .rounded))
-            Text("Version 0.1.0")
+            Text("Version \(DecafVersion.current)")
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Text("The screen can rest. The Mac stays awake.")

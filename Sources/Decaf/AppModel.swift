@@ -36,7 +36,6 @@ final class AppModel: ObservableObject {
     private var lastBatteryCheck = Date.distantPast
     private var lastLidCheck = Date.distantPast
     private var launchAtLoginPreference: Bool
-    private var lidAcquireInFlight = false
 
     @Published private(set) var isActive = false
     @Published private(set) var endDate: Date?
@@ -78,6 +77,19 @@ final class AppModel: ObservableObject {
         self.launchAtLogin = LoginItemManager.isEnabled
 
         self.updateBattery()
+
+        if let client = lidController as? LidHelperClient {
+            client.onConnectionInvalidated = { [weak self] in
+                Task { @MainActor in
+                    guard let self = self else { return }
+                    self.lidLeaseActive = false
+                    self.lidHelperAvailable = false
+                    if self.lidHelperMessage == nil {
+                        self.lidHelperMessage = "Lid helper is not running."
+                    }
+                }
+            }
+        }
     }
 
     /// Test/diagnostic seam: number of IOPMAssertion IDs currently held.
@@ -115,7 +127,7 @@ final class AppModel: ObservableObject {
         remainingSeconds = nil
         activeDurationID = nil
         assertions.release()
-        releaseLidLeaseIfNeeded()
+        releaseLidLease()
         stopTimer()
     }
 
@@ -168,7 +180,7 @@ final class AppModel: ObservableObject {
             if !isActive { return }
         }
 
-        if keepAwakeWithLidClosed && !lidLeaseActive && !lidAcquireInFlight && now.timeIntervalSince(lastLidCheck) >= 15 {
+        if keepAwakeWithLidClosed && !lidLeaseActive && now.timeIntervalSince(lastLidCheck) >= 15 {
             lastLidCheck = now
             acquireLidLeaseIfNeeded()
         }
@@ -184,11 +196,9 @@ final class AppModel: ObservableObject {
     // MARK: - Lid protection (privileged helper)
 
     private func acquireLidLeaseIfNeeded() {
-        guard isActive, keepAwakeWithLidClosed, !lidLeaseActive, !lidAcquireInFlight else { return }
-        lidAcquireInFlight = true
+        guard isActive, keepAwakeWithLidClosed, !lidLeaseActive else { return }
         lidController.acquire { [weak self] ok in
             guard let self = self else { return }
-            self.lidAcquireInFlight = false
             if ok && self.isActive && self.keepAwakeWithLidClosed {
                 self.lidLeaseActive = true
                 self.lidHelperAvailable = true
@@ -207,8 +217,8 @@ final class AppModel: ObservableObject {
         }
     }
 
-    private func releaseLidLeaseIfNeeded() {
-        guard lidLeaseActive || lidAcquireInFlight else { return }
+    /// Always safe to call: releasing a non-existent lease is a no-op in the helper.
+    private func releaseLidLease() {
         lidLeaseActive = false
         lidController.release { [weak self] _ in
             self?.lidLeaseActive = false
@@ -223,7 +233,7 @@ final class AppModel: ObservableObject {
                 if self.lidHelperMessage == "Lid helper is not running." {
                     self.lidHelperMessage = nil
                 }
-                if self.isActive && self.keepAwakeWithLidClosed && !self.lidLeaseActive && !self.lidAcquireInFlight {
+                if self.isActive && self.keepAwakeWithLidClosed && !self.lidLeaseActive {
                     self.acquireLidLeaseIfNeeded()
                 }
             } else if self.lidHelperMessage == nil || self.lidHelperMessage == "Lid helper is not running." {
@@ -271,7 +281,7 @@ final class AppModel: ObservableObject {
             if value {
                 acquireLidLeaseIfNeeded()
             } else {
-                releaseLidLeaseIfNeeded()
+                releaseLidLease()
             }
         }
     }
