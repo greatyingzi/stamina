@@ -135,19 +135,19 @@ enum SelfTests {
         check(ChargeModule.nextAllowed(currentAllowed: true, percent: 82, stop: 85, resume: 80), "charge: 82% in band keeps allowed state (hysteresis)")
 
         // Module defaults with a preview helper (no XPC).
-        let suiteName = "com.greatyingzi.stamina.selftest-\(UUID().uuidString)"
-        if let defaults = UserDefaults(suiteName: suiteName) {
-            defaults.removePersistentDomain(forName: suiteName)
+        let moduleSuiteName = "com.greatyingzi.stamina.selftest-\(UUID().uuidString)"
+        if let defaults = UserDefaults(suiteName: moduleSuiteName) {
+            defaults.removePersistentDomain(forName: moduleSuiteName)
             let charge = ChargeModule(defaults: defaults, helper: PreviewHelperClient())
             check(charge.enabled, "charge default: limit ON")
             check(charge.stopPercent == 85 && charge.resumePercent == 80, "charge default: 85 stop / 80 resume")
             charge.setStopPercent(80)
             check(charge.stopPercent == 80 && charge.resumePercent == 75, "charge threshold change adjusts resume")
             charge.setEnabled(false)
-            check(!charge.enabled && charge.status == .off, "charge disable turns limit off")
+            check(!charge.enabled && charge.status == ChargeModule.Status.off, "charge disable turns limit off")
             let fanModule = FanModule(defaults: defaults, helper: PreviewHelperClient())
-            check(fanModule.mode == .auto, "fans default: Auto")
-            defaults.removePersistentDomain(forName: suiteName)
+            check(fanModule.mode == FanModule.Mode.auto, "fans default: Auto")
+            defaults.removePersistentDomain(forName: moduleSuiteName)
         }
 
         print(failures == 0 ? "ALL SELF-TESTS PASSED" : "\(failures) SELF-TEST(S) FAILED")
