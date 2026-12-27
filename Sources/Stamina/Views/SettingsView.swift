@@ -298,7 +298,7 @@ struct GeneralSettingsPage: View {
             SettingsGroup("At a glance") {
                 StaminaInfoRow(icon: "tag.fill", title: "Version", value: StaminaVersion.current)
                 StaminaInfoRow(icon: "square.stack.3d.up.fill", title: "Modules", value: "Awake · Charging · Fans")
-                StaminaInfoRow(icon: "internaldrive.fill", title: "Footprint", value: "548 KB zip · 1.1 MB app · 154 KB helper")
+                StaminaInfoRow(icon: "internaldrive.fill", title: "Footprint", value: "551 KB zip · 1.1 MB app · 154 KB helper")
                 StaminaInfoRow(icon: "wifi.slash", title: "Network", value: "None · no telemetry")
             }
         }
@@ -533,22 +533,20 @@ struct AboutSettingsPage: View {
                     .font(.system(size: 13))
                     .foregroundStyle(Color.staminaTextSecondary)
                     .multilineTextAlignment(.center)
-                HStack(spacing: 8) {
-                    Button("GitHub") {
-                        if let url = URL(string: "https://github.com/greatyingzi/stamina") { NSWorkspace.shared.open(url) }
-                    }
-                    .buttonStyle(.plain)
-                    .font(.system(size: 11.5, weight: .semibold))
-                    .foregroundStyle(Color.staminaAccentStrong)
-                    Text("·").foregroundStyle(Color.staminaTextMuted)
-                    Text("MIT License").foregroundStyle(Color.staminaTextSecondary)
-                }
-                .font(.system(size: 11.5))
-                Text("Open source · No telemetry · No accounts")
+                Text("MIT License · Open source")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(Color.staminaTextSecondary)
+                Text("No telemetry · No accounts")
                     .font(StaminaFonts.caption)
                     .foregroundStyle(Color.staminaTextMuted)
                 HStack(spacing: 8) {
-                    Text("548 KB zip").font(StaminaFonts.caption)
+                    AboutLinkButton(icon: "chevron.left.forwardslash.chevron.right", title: "Repository", url: "https://github.com/greatyingzi/stamina")
+                    AboutLinkButton(icon: "at", title: "X / Twitter", url: "https://x.com/greatYiTin")
+                    AboutLinkButton(icon: "heart.fill", title: "Ko-fi", url: "https://ko-fi.com/yingzi62662")
+                }
+                .padding(.top, 2)
+                HStack(spacing: 8) {
+                    Text("551 KB zip").font(StaminaFonts.caption)
                     Text("·").foregroundStyle(Color.staminaTextMuted)
                     Text("1.1 MB app").font(StaminaFonts.caption)
                     Text("·").foregroundStyle(Color.staminaTextMuted)
@@ -564,3 +562,38 @@ struct AboutSettingsPage: View {
         }
     }
 }
+
+private struct AboutLinkButton: View {
+    let icon: String
+    let title: String
+    let url: String
+
+    var body: some View {
+        Button {
+            if let url = URL(string: url) { NSWorkspace.shared.open(url) }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: icon)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Color.staminaAccentStrong)
+                Text(title)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Color.staminaTextPrimary)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 11)
+            .padding(.vertical, 8)
+            .background(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(Color.staminaRecessed)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(Color.staminaBorder, lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+        .help(url)
+    }
+}
+

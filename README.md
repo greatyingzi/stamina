@@ -2,6 +2,9 @@
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-macOS%2013%2B-lightgrey.svg)](#requirements)
+[![GitHub](https://img.shields.io/badge/GitHub-greatyingzi%2Fstamina-181717?logo=github&logoColor=white)](https://github.com/greatyingzi/stamina)
+[![X](https://img.shields.io/badge/X-@greatYiTin-000000?logo=x&logoColor=white)](https://x.com/greatYiTin)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/yingzi62662)
 
 **Keep your Mac going the long haul.**
 
@@ -36,7 +39,7 @@ https://github.com/user-attachments/assets/0e108734-f6ba-49c5-ab8b-d137ca1acfff
   <img src="https://raw.githubusercontent.com/greatyingzi/stamina/main/docs/promo/stills/05-final.jpg" width="49%" alt="Stamina promo — landing">
 </p>
 
-<p align="center"><sub>Promo stills: brand · Awake · Charging · Fans · Settings · final. Raw SwiftUI renders (no captions): <a href="docs/app-preview-v3/popover-awake-idle.png">Awake idle</a> · <a href="docs/app-preview-v3/popover-awake-timed.png">Awake active</a> · <a href="docs/app-preview-v3/popover-awake-dark.png">Awake dark</a> · <a href="docs/app-preview-v3/popover-charging.png">Charging</a> · <a href="docs/app-preview-v3/popover-fans.png">Fans</a>.</sub></p>
+<p align="center"><sub>Promo stills: brand · Awake · Charging · Fans · Settings · final. Raw SwiftUI renders (no captions): <a href="docs/app-preview-v3/popover-awake-idle.png">Awake idle</a> · <a href="docs/app-preview-v3/popover-awake-timed.png">Awake active</a> · <a href="docs/app-preview-v3/popover-awake-dark.png">Awake dark</a> · <a href="docs/app-preview-v3/popover-charging.png">Charging</a> · <a href="docs/app-preview-v3/popover-fans.png">Fans</a> · <a href="docs/app-preview-v3/settings-about.png">About</a>.</sub></p>
 
 ## What it does
 
@@ -74,7 +77,7 @@ https://github.com/user-attachments/assets/0e108734-f6ba-49c5-ab8b-d137ca1acfff
 - CLI: /Applications/Stamina.app/Contents/MacOS/Stamina --command charge:on (same commands become URLs).
 - Diagnostics: --diagnose, --version. --selftest, --render-preview and --render-app-icon are debug-build only; the release bundle omits preview/test code.
 
-## Defaults (v0.2.3)
+## Defaults (v0.2.4)
 
 | Setting | Default |
 |---|---|
@@ -92,7 +95,7 @@ https://github.com/user-attachments/assets/0e108734-f6ba-49c5-ab8b-d137ca1acfff
 
 ## Size & footprint
 
-- Release zip: ~548 KB. Installed app: ~1.1 MB (stripped main binary 624 KB, stripped helper 154 KB; app icon 288 KB).
+- Release zip: ~551 KB. Installed app: ~1.1 MB (stripped main binary 624 KB, stripped helper 154 KB; app icon 288 KB).
 - No third-party runtime dependencies, no network access, no telemetry.
 - Idle CPU 0.0%; app RSS ~39-42 MB (own physical footprint ~10.8 MB; the rest is shared system frameworks) and helper ~12 MB. See [resource profile](docs/resource-profile.md) for the measured AppKit floor and idle duty cycle.
 
@@ -100,7 +103,7 @@ https://github.com/user-attachments/assets/0e108734-f6ba-49c5-ab8b-d137ca1acfff
 
 - macOS 13 Ventura or newer (built/tested on macOS 26.7.5, Apple silicon).
 - One administrator approval for the shared helper.
-- Ad-hoc signed; no Developer ID/notarisation in v0.2.3.
+- Ad-hoc signed; no Developer ID/notarisation in v0.2.4.
 
 ## Install
 
@@ -113,7 +116,7 @@ brew install --cask stamina
 
 ### Release zip
 
-1. Download Stamina-0.2.3.zip from the [latest release](https://github.com/greatyingzi/stamina/releases/latest).
+1. Download Stamina-0.2.4.zip from the [latest release](https://github.com/greatyingzi/stamina/releases/latest).
 2. Unzip Stamina.app into /Applications.
 3. If Gatekeeper complains (ad-hoc signed, not notarised): xattr -dr com.apple.quarantine /Applications/Stamina.app
 4. Open Stamina (menu bar only, no Dock icon).
@@ -157,7 +160,7 @@ rm -rf /Applications/Stamina.app
 
 - Stamina's first launch copies the Awake preference keys from the old com.greatyingzi.decaf defaults domain and removes the old com.greatyingzi.decaf.login LaunchAgent.
 - The helper installer boots out and removes com.greatyingzi.decaf.helper, its plist, its pending journal, and the old /Applications/Decaf.app.
-- macfan's CLI and old app remain available; Stamina's Fans module carries only the core fan RPM / Auto / manual target RPM. Temperature charts, presets, curves and localisation are not in v0.2.3.
+- macfan's CLI and old app remain available; Stamina's Fans module carries only the core fan RPM / Auto / manual target RPM. Temperature charts, presets, curves and localisation are not in v0.2.4.
 
 ## How it works
 
@@ -170,7 +173,7 @@ rm -rf /Applications/Stamina.app
 - **Helper restart / reconnect**: helper startup restores pending lid/charge/fan journals to harmless defaults; the app's periodic Awake/Charging timers (15s / 30s) re-assert the lid lease, band and desired charge state (stamina://refresh does it immediately), while Fans stay Auto. Live-verified with launchctl kickstart -k twice, including timer-only recovery with no manual refresh.
 - **SMC client**: a small Swift AppleSMC IOKit layer in StaminaHelper (ported from macfan-rs). Every read/write checks the SMC result field (not just kern_return). Charge control auto-detects: bfF0/bfD0/bfE0 firmware-managed (bfD0/bfE0 are ui32 percentages stored little-endian), CHTE 4-byte Tahoe, or CH0B/CH0C 1-byte classic. Fan keys use flt/ui8.
 
-## Limitations (v0.2.3)
+## Limitations (v0.2.4)
 
 - Physical lid-close behavior has not been exercised by physically closing the lid; helper pmset control is covered by the live lease tests above.
 - Low-battery auto-stop and timed expiry are covered by code/self-tests, not real power-loss/time-lapse tests yet.
@@ -197,12 +200,18 @@ rm -rf /Applications/Stamina.app
 swift build
 .build/debug/Stamina --selftest
 .build/debug/Stamina --render-preview docs/app-preview-v2
-./scripts/bundle.sh          # dist/Stamina.app, version 0.2.3
+./scripts/bundle.sh          # dist/Stamina.app, version 0.2.4
 ~~~
 
 - CLI self-tests replace XCTest (the CommandLineTools install here has no XCTest module).
 - SMC probe: .build/debug/StaminaHelper --smc-probe (read-only; charges/fans).
 - The old macfan Rust code in ~/work/macfan-rs remains a reference/parity oracle for fan key tables and semantics.
+
+## Links
+
+- **Repository:** [github.com/greatyingzi/stamina](https://github.com/greatyingzi/stamina)
+- **X / Twitter:** [@greatYiTin](https://x.com/greatYiTin)
+- **Donate:** [Ko-fi · yingzi62662](https://ko-fi.com/yingzi62662)
 
 ## License
 
