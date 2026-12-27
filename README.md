@@ -60,6 +60,13 @@ Decaf therefore ships a small helper daemon:
 
 ## Install
 
+### Homebrew
+
+```sh
+brew tap greatyingzi/tap
+brew install --cask decaf
+```
+
 ### Release zip
 
 1. Download `Decaf-0.1.0.zip` from the [latest release](https://github.com/greatyingzi/decaf/releases/latest).
