@@ -4,3 +4,6 @@ dist/
 *.xcuserstate
 assets/AppIcon.iconset/
 Stamina-*.zip
+docs/promo/frames/
+docs/promo/preview/
+docs/promo/preview-sheet*.png

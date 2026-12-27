@@ -43,3 +43,9 @@ xattr -dr com.apple.quarantine /Applications/Stamina.app
 - Repo: https://github.com/greatyingzi/stamina
 - Resource profile: docs/resource-profile.md
 - Previous release: v0.2.2
+
+## Promo
+
+- 18 s 1920×1080 promo motion piece: Stamina-promo.mp4 (attached to this release; 30 fps, H.264/AAC, −14.7 LUFS) and poster.png.
+- Source, stills, storyboard, 3-direction board and the 10-item QA gate: docs/promo/.
+- The cut is a designed PPT-style 3D transition piece, not a click recording: Awake → Charging → Fans → one Settings window → landing.

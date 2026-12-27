@@ -1,0 +1,29 @@
+1
+00:00:00,200 --> 00:00:02,100
+Stamina. Keep your Mac going.
+A quiet utility for macOS.
+
+2
+00:00:02,300 --> 00:00:05,500
+Screen can sleep. Mac stays awake.
+Close the lid. The Mac keeps going.
+
+3
+00:00:05,600 --> 00:00:09,000
+Stop at 85. Resume at 80.
+A charge band that holds itself.
+
+4
+00:00:09,100 --> 00:00:12,300
+Auto. Or exactly your RPM.
+Live fan speed. One target for both fans.
+
+5
+00:00:12,400 --> 00:00:16,300
+One app. Three jobs.
+Switch tabs. The frame stays.
+
+6
+00:00:16,500 --> 00:00:18,000
+Awake. Charged. Cool.
+Stamina. Keep your Mac going.
