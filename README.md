@@ -18,12 +18,10 @@ Everything else is deliberately left out: each module does only its core job. No
 ## Promo
 
 <p align="center">
-  <video src="https://github.com/greatyingzi/stamina/raw/main/docs/promo/Stamina-promo.mp4" controls playsinline loop width="860">
-    Your browser does not support embedded video. <a href="https://github.com/greatyingzi/stamina/raw/main/docs/promo/Stamina-promo.mp4">Download the 16 s promo (MP4)</a>.
-  </video>
+  https://github.com/user-attachments/assets/0e108734-f6ba-49c5-ab8b-d137ca1acfff
 </p>
 
-<p align="center"><a href="https://github.com/greatyingzi/stamina/raw/main/docs/promo/Stamina-promo.mp4">Open the 16 s promo</a> · <a href="docs/promo/poster.png">poster</a> · <a href="docs/promo/README.md">storyboard, source and QA</a></p>
+<p align="center"><a href="docs/promo/Stamina-promo.mp4">Download the 16 s promo MP4</a> · <a href="docs/promo/poster.png">poster</a> · <a href="docs/promo/README.md">storyboard, source and QA</a></p>
 
 ### Screenshots
 
