@@ -4,7 +4,7 @@ cask "stamina" do
 
   url "https://github.com/greatyingzi/stamina/releases/download/v#{version}/Stamina-#{version}.zip"
   name "Stamina"
-  desc "Menu bar keep-awake app that lets the display sleep and lock"
+  desc "Menu bar app: keep awake, limit charging (85/80), control fans"
   homepage "https://github.com/greatyingzi/stamina"
 
   livecheck do
@@ -20,13 +20,18 @@ cask "stamina" do
 
       xattr -dr com.apple.quarantine /Applications/Stamina.app
 
-    After the first launch, install the one-time lid helper from
-    Settings → Behavior → Install lid helper… (administrator password), or run:
+    After the first launch, install the shared root helper (Awake lid control,
+    Charging limit, Fans) from Settings → General → Install helper… (one
+    administrator password), or run:
 
       sudo /Applications/Stamina.app/Contents/Resources/install-helper.sh
 
-    Uninstall: use the commands in the project README; the lid helper lives at
-    /Library/LaunchDaemons/com.greatyingzi.stamina.helper.plist and is root-owned.
+    The installer removes the old Decaf helper/app/login item if present.
+    Stamina's helper lives at /Library/LaunchDaemons/com.greatyingzi.stamina.helper.plist
+    (root-owned). Uninstall steps are in the project README.
+
+    If AlDente is installed, turn off its charge limit or quit it; only one
+    charge controller should run.
   EOS
 
   zap trash: [

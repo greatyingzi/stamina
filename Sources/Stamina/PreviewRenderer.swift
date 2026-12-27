@@ -11,6 +11,7 @@ final class PreviewHelperClient: HelperClient {
     override func release(completion: @escaping (Bool) -> Void) { completion(true) }
     override func acquireChargeLease(completion: @escaping (Bool) -> Void) { completion(true) }
     override func releaseChargeLease(completion: @escaping (Bool) -> Void) { completion(true) }
+    override func configureChargeBand(stopPercent: Int, resumePercent: Int, completion: @escaping (Bool) -> Void) { completion(true) }
     override func setChargingAllowed(_ allowed: Bool, completion: @escaping (Bool, String) -> Void) { completion(true, "") }
     override func readChargingInhibited(completion: @escaping (Bool, String) -> Void) { completion(false, "") }
     override func readFans(completion: @escaping (String?) -> Void) { completion(fanJSON) }
