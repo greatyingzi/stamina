@@ -6,7 +6,7 @@ enum StaminaConstants {
 
 enum StaminaHelperConstants {
     static let machService = "com.greatyingzi.stamina.helper"
-    static let helperVersion = 2
+    static let helperVersion = 3
     static let lidPendingPath = "/Library/Application Support/Stamina/lid-awake.pending"
     static let chargePendingPath = "/Library/Application Support/Stamina/charge-limit.pending"
     static let fanPendingPath = "/Library/Application Support/Stamina/fan-manual.pending"

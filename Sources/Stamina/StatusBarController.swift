@@ -179,7 +179,7 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
         chargeInfo.isEnabled = false
         chargingSubmenu.addItem(chargeInfo)
         if shell.helperNeedsUpdate {
-            let installItem = NSMenuItem(title: "Install Helper v2…", action: #selector(menuInstallHelper), keyEquivalent: "")
+            let installItem = NSMenuItem(title: "Install Helper Update…", action: #selector(menuInstallHelper), keyEquivalent: "")
             installItem.target = self
             chargingSubmenu.addItem(installItem)
         }

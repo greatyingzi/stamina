@@ -119,7 +119,7 @@ private struct HelperStatusRow: View {
             HStack(spacing: 8) {
                 Image(systemName: shell.helperNeedsUpdate ? "exclamationmark.triangle.fill" : (shell.helperVersion != nil ? "checkmark.seal.fill" : "gear"))
                     .foregroundStyle(shell.helperNeedsUpdate ? Color.orange : (shell.helperVersion != nil ? Color.green : Color.secondary))
-                Text(shell.helperNeedsUpdate ? "Helper v2 is not installed" : (shell.helperVersion.map { "Helper v\($0) is running" } ?? "Helper is not running"))
+                Text(shell.helperNeedsUpdate ? "Helper is missing or needs an update" : (shell.helperVersion.map { "Helper v\($0) is running" } ?? "Helper is not running"))
                     .font(.system(size: 12.5, weight: .medium))
                 Spacer()
                 Button(shell.helperNeedsUpdate || shell.helperVersion == nil ? "Install helper…" : "Reinstall helper…") {

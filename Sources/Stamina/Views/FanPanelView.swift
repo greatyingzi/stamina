@@ -141,7 +141,7 @@ struct FanPanelView: View {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(.orange)
-            Text("Helper v2 needed")
+            Text("Helper update needed")
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
             Spacer()

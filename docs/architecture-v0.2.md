@@ -12,14 +12,14 @@
   - **FanModule**: fan read polling every 3s, Auto/manual target RPM, JSON fan decode, helper v2 gate.
   - **Views**: PopoverRootView (header + module switcher + panel + footer), AwakePanelView, ChargePanelView, FanPanelView; SettingsView (custom sidebar: General/Awake/Charging/Fans/About).
 - **StaminaHelper** (root LaunchDaemon, Mach service com.greatyingzi.stamina.helper, label same):
-  - XPC protocol StaminaHelperProtocol: version, ping, lid acquire/release, charge acquire/release, configureChargeBand, setChargingAllowed, readChargingInhibited, readFans, setFanMode; version = 2.
+  - XPC protocol StaminaHelperProtocol: version, ping, lid acquire/release, charge acquire/release, configureChargeBand, setChargingAllowed, readChargingInhibited, readFans, setFanMode; wire version = 3 (v2-generation protocol extended with configureChargeBand).
   - LidSleepPolicy (pmset disablesleep 1/0 + pending journal).
   - ChargePolicy: detects charge-control family by SMC key presence and never by macOS version: bfF0/bfD0/bfE0 firmware-managed (bfD0=upper, bfE0=lower: ui32 percentages little-endian; activation bfF0=0x02; required write order bfF0=00 → bfD0=upper → bfE0=lower → bfF0=02; allowed=true → bfF0=00, readback verified); CHTE Tahoe (4 bytes: 01 00 00 00 inhibits, 00 00 00 00 allows); CH0B/CH0C legacy (02 inhibits, 00 allows). The active band is configured by XPC configureChargeBand(stopPercent,resumePercent) and defaults to 85/80. On this Mac CH0B/CH0C/CHTE all return keyInfo result 132 (not found) while bfF0/bfD0/bfE0 exist, so the firmware-managed path is used. Every SMC call now checks the SMC result field (not only kern_return).
   - FanPolicy (FNum, F0Ac, F0Mn, F0Mx, F0Tg, F0Md; manual = FnMd=1 + FnTg floatLE; auto = FnMd=0; readback poll; pending journal).
   - SMCClient: Swift IOKit AppleSMC layer (ported from macfan-rs): 80-byte KeyData buffer, offsets key 0 / dataSize 28 / dataType 32 / command 42 / bytes 48; read/write/keyInfo; flt, fpe2, ui16, ui8 decode.
 - **LegacyMigration**: copies Awake prefs from com.greatyingzi.decaf into com.greatyingzi.stamina once; bootouts/removes the old com.greatyingzi.decaf.login LaunchAgent.
 - **LoginItemManager**: per-user LaunchAgent com.greatyingzi.stamina.login; SMAppService.mainApp remains .notFound for ad-hoc builds on this OS; legacy login agent cleanup by migration.
-- **LidHelperInstaller**: osascript admin prompt → install-helper.sh; script bootouts/removes legacy com.greatyingzi.decaf.helper plist, old /Library/Application Support/Decaf, /Applications/Decaf.app; installs v2 and clears stale SleepDisabled.
+- **LidHelperInstaller**: osascript admin prompt → install-helper.sh; script bootouts/removes legacy com.greatyingzi.decaf.helper plist, old /Library/Application Support/Decaf, /Applications/Decaf.app; installs wire version 3 and clears stale SleepDisabled.
 
 ## XPC leases and fail-safe
 
@@ -28,7 +28,7 @@
 - Fan ownership: setFanMode(manual) adds the connection UUID to fanOwners; ignore if failed; last owner releases/invalidate sets Auto; helper startup with fan-manual.pending sets Auto.
 - App crash/quit: XPC invalidation triggers helper side releases; assertions release with process; modules reset on addInvalidationHandler and retry.
 - Helper restart: launchd KeepAlive restarts; pending journals restore harmless defaults before serving; app retries through 15s/3s timers and popover refresh.
-- Helper v1: version XPC missing/old → ChargeModule/FanModule set needsHelper; Awake still works via ping/lid. Popover footer shows "Helper needs update"; settings HelperStatusRow offers Install helper.
+- Helper v1 / first wire-2 helper: version XPC missing or version < 3 → ChargeModule/FanModule set needsHelper; Awake still works via ping/lid. Popover footer shows "Helper needs update"; settings HelperStatusRow offers Install helper. configureChargeBand uses a non-invalidating proxy so an older helper lacking it does not churn the shared lid lease.
 - Single instance: main.swift checks NSRunningApplication(withBundleIdentifier: com.greatyingzi.stamina) excluding self; exit(0) if another instance exists.
 
 ## Charging decision logic (testable)
@@ -37,7 +37,7 @@ ChargeModule.nextAllowed:
 - if currently allowed → percent < stop
 - if currently inhibited → percent <= resume
 Defaults: stop 85, resume 80; stop range 50–95 step 5; resume range 40–(stop−5).
-Evaluate only when enabled + helper v2 + charge lease; on battery: allowed=true and status inactiveBattery; new AC connection: allowed=true first (charge to stop). 15s timer; parameters changing triggers evaluate immediately. All SMC writes done in helper; setChargingAllowed(false) writes pending journal; setAllowed(true) clears it.
+Evaluate only when enabled + helper wire version 3 + charge lease; on battery: allowed=true and status inactiveBattery; new AC connection: allowed=true first (charge to stop). 15s timer; parameters changing triggers evaluate immediately. All SMC writes done in helper; setChargingAllowed(false) writes pending journal; setAllowed(true) clears it.
 
 ## Fan decision logic (core)
 

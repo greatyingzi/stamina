@@ -98,7 +98,7 @@ final class ChargeModule: ObservableObject {
             self.helperReady = (version ?? 0) >= StaminaHelperConstants.helperVersion
             if !self.helperReady {
                 self.status = .needsHelper
-                self.helperMessage = version == nil ? "Helper not running or too old — install helper v2." : "Helper v\(version ?? 0) is too old — reinstall helper."
+                self.helperMessage = version == nil ? "Helper not running or too old — install/update the helper." : "Helper v\(version ?? 0) is too old — reinstall the helper."
                 return
             }
             self.helperMessage = nil
@@ -146,7 +146,7 @@ final class ChargeModule: ObservableObject {
                 self.evaluate()
             } else {
                 self.bandConfigured = false
-                self.helperMessage = "Charge helper did not accept the band — reinstall helper v2."
+                self.helperMessage = "Charge helper did not accept the band — reinstall the helper."
                 self.status = .needsHelper
             }
         }

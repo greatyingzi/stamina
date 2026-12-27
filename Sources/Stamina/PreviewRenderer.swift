@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-/// Preview-only helper: v2 protocol, no XPC, deterministic data.
+/// Preview-only helper: current protocol, no XPC, deterministic data.
 final class PreviewHelperClient: HelperClient {
     private let fanJSON: String = "[{\"index\":0,\"current\":1200,\"min\":1200,\"max\":5779,\"target\":0,\"forced\":false},{\"index\":1,\"current\":1200,\"min\":1200,\"max\":6241,\"target\":0,\"forced\":false}]"
 

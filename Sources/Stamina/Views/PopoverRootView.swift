@@ -95,7 +95,7 @@ struct PopoverRootView: View {
     }
 
     private var helperFooterText: String {
-        if shell.helperNeedsUpdate { return "Helper needs update — install helper v2." }
+        if shell.helperNeedsUpdate { return "Helper needs update — install/update the helper." }
         if let version = shell.helperVersion { return "Helper v\(version) · running" }
         return "Helper not installed."
     }

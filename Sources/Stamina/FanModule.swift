@@ -79,7 +79,7 @@ final class FanModule: ObservableObject {
                 self.helperVersion = version
                 self.helperReady = (version ?? 0) >= StaminaHelperConstants.helperVersion
                 if !self.helperReady {
-                    self.helperMessage = version == nil ? "Helper not running or too old — install helper v2." : "Helper v\(version ?? 0) is too old — reinstall helper."
+                    self.helperMessage = version == nil ? "Helper not running or too old — install/update the helper." : "Helper v\(version ?? 0) is too old — reinstall the helper."
                     return
                 }
                 self.helperMessage = nil
@@ -181,7 +181,7 @@ final class FanModule: ObservableObject {
     }
 
     var statusText: String {
-        if !helperReady { return helperMessage ?? "Helper v2 not available" }
+        if !helperReady { return helperMessage ?? "Helper update not available" }
         if fans.isEmpty { return "Reading fans…" }
         return fans.map { "Fan \($0.index + 1): \(Int($0.current)) rpm · \(($0.forced || mode == .manual) ? "Manual" : "Auto")" }.joined(separator: "  ·  ")
     }

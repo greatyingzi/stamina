@@ -8,10 +8,10 @@ enum StaminaHelperConstants {
     static let pendingPath = "/Library/Application Support/Stamina/lid-awake.pending"
     static let chargePendingPath = "/Library/Application Support/Stamina/charge-limit.pending"
     static let fanPendingPath = "/Library/Application Support/Stamina/fan-manual.pending"
-    static let helperVersion = 2
+    static let helperVersion = 3
 }
 
-/// XPC protocol implemented by the root helper (v2: lid + charge + fans).
+/// XPC protocol implemented by the root helper (lid + charge + fans; wire version 3).
 @objc protocol StaminaHelperProtocol {
     func version(withReply reply: @escaping (Int) -> Void)
     func ping(withReply reply: @escaping (Bool) -> Void)
@@ -120,7 +120,14 @@ class HelperClient: LidAwakeControlling {
     }
 
     func configureChargeBand(stopPercent: Int, resumePercent: Int, completion: @escaping (Bool) -> Void) {
-        guard let proxy = proxy(errorHandler: { DispatchQueue.main.async { completion(false) } }) else {
+        // An older helper may not implement this new method. Do not invalidate the
+        // shared connection on that error, or the lid lease would churn until update.
+        guard let connection = ensureConnection() else {
+            DispatchQueue.main.async { completion(false) }
+            return
+        }
+        let handler: (Error) -> Void = { _ in DispatchQueue.main.async { completion(false) } }
+        guard let proxy = connection.remoteObjectProxyWithErrorHandler(handler) as? StaminaHelperProtocol else {
             DispatchQueue.main.async { completion(false) }
             return
         }

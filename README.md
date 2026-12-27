@@ -49,7 +49,7 @@ More SwiftUI renders: [Awake idle](docs/app-preview-v2/popover-awake-idle.png) �
 
 - One menu bar icon with a module switcher: Awake · Charging · Fans.
 - One Settings window with a sidebar: General · Awake · Charging · Fans · About.
-- One shared root helper v2 (com.greatyingzi.stamina.helper) handles pmset disablesleep, charging (bfF0/bfD0/bfE0 or CHTE/CH0B), and fan SMC keys.
+- One shared root helper (com.greatyingzi.stamina.helper; wire version 3, the v2-generation protocol extended for firmware-managed charging) handles pmset disablesleep, charging (bfF0/bfD0/bfE0 or CHTE/CH0B), and fan SMC keys.
 - A single-instance guard keeps one Stamina running.
 - URL scheme: stamina://start?duration=30m, stamina://stop, stamina://toggle, stamina://settings?tab=charging, stamina://charge?value=on|off, stamina://charge-stop?value=85, stamina://charge-resume?value=80, stamina://fan?value=auto|3000, stamina://module?value=fans, stamina://install-helper, stamina://refresh, stamina://quit.
 - CLI: /Applications/Stamina.app/Contents/MacOS/Stamina --command charge:on (same commands become URLs).
@@ -92,7 +92,7 @@ brew install --cask stamina
 2. Unzip Stamina.app into /Applications.
 3. If Gatekeeper complains (ad-hoc signed, not notarised): xattr -dr com.apple.quarantine /Applications/Stamina.app
 4. Open Stamina (menu bar only, no Dock icon).
-5. Settings → General → Install helper… (one administrator password). This installs helper v2 and removes the old Decaf helper/daemon if present.
+5. Settings → General → Install helper… (one administrator password). This installs/updates the helper (wire version 3) and removes the old Decaf helper/daemon if present.
 6. Turn off AlDente's charge limit (or quit AlDente) if you use the Charging module.
 
 ### Build from source
@@ -137,7 +137,7 @@ rm -rf /Applications/Stamina.app
 ## How it works
 
 - **Avail/Charging/Fans modules** are compile-time modules registered in ModuleRegistry (ModuleID: awake, charging, fans); the shell (AppShell) owns one HelperClient and the three @MainActor module models. Adding a module = new model + panel/settings views + registry entry.
-- **DecafHelper → StaminaHelper v2**: one root LaunchDaemon at /Library/LaunchDaemons/com.greatyingzi.stamina.helper.plist, Mach service com.greatyingzi.stamina.helper. The XPC protocol has a version method (2) and capabilities; old v1 helpers still satisfy Awake but Charging/Fans show “Helper v2 needed”.
+- **DecafHelper → StaminaHelper**: one root LaunchDaemon at /Library/LaunchDaemons/com.greatyingzi.stamina.helper.plist, Mach service com.greatyingzi.stamina.helper. The XPC protocol has a version method (wire version 3) and capabilities; older helpers (v1, or the first wire-2 build without configureChargeBand) still satisfy Awake but Charging/Fans show “Helper update needed” until updated.
 - **Lid**: Awake holds an IOPM assertion for idle sleep + PreventSystemSleep (AC fallback) + pmset disablesleep via a lid lease. Lid helper journal: /Library/Application Support/Stamina/lid-awake.pending.
 - **Charging**: module reads battery every 15s; AC + enabled → hysteresis decision (allow below resume; inhibit at/above stop; keep state in between). It sends stop/resume to the helper (configureChargeBand). Helper activates the firmware band bfF0=02 + bfD0=upper + bfE0=lower (write order: deactivate, upper, lower, activate) on firmware-managed Macs, or writes CHTE/CH0B in older modes, and verifies readback. Journal: /Library/Application Support/Stamina/charge-limit.pending; restored on helper start / connection loss / quit.
 - **Fans**: helper reads FNum, F0Ac/F0Mn/F0Mx/F0Tg/F0Md; manual = FnMd 1 + FnTg float LE target, clamped per fan; auto = FnMd 0; readback verified. Journal: /Library/Application Support/Stamina/fan-manual.pending; helper start / connection loss / quit → Auto.

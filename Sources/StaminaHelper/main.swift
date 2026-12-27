@@ -55,6 +55,35 @@ if CommandLine.arguments.contains("--smc-keys") {
     exit(0)
 }
 
+if CommandLine.arguments.contains("--smc-write-bf-test") {
+    let smc = SMCClient()
+    print("AppleSMC open:", smc != nil)
+    if let smc {
+        func show(_ label: String) {
+            let a = smc.debugReadResult("bfF0", explicitSize: 1)
+            let u = smc.debugReadResult("bfD0", explicitSize: 4)
+            let l = smc.debugReadResult("bfE0", explicitSize: 4)
+            print("\(label): bfF0 r=\(a?.result ?? 255) bytes=\(a?.bytes.map { String(format: "%02x", $0) }.joined(separator: " ") ?? "-") bfD0 r=\(u?.result ?? 255) bytes=\(u?.bytes.map { String(format: "%02x", $0) }.joined(separator: " ") ?? "-") bfE0 r=\(l?.result ?? 255) bytes=\(l?.bytes.map { String(format: "%02x", $0) }.joined(separator: " ") ?? "-")")
+        }
+        show("initial")
+        let w0 = smc.debugWriteResult("bfF0", bytes: [0x00], explicitSize: 1)
+        print("write bfF0=00: result=\(w0?.result ?? 255) status=\(w0?.status ?? 255)")
+        let wu = smc.debugWriteResult("bfD0", bytes: [85, 0, 0, 0], explicitSize: 4)
+        print("write bfD0=85: result=\(wu?.result ?? 255) status=\(wu?.status ?? 255)")
+        let wl = smc.debugWriteResult("bfE0", bytes: [80, 0, 0, 0], explicitSize: 4)
+        print("write bfE0=80: result=\(wl?.result ?? 255) status=\(wl?.status ?? 255)")
+        let w2 = smc.debugWriteResult("bfF0", bytes: [0x02], explicitSize: 1)
+        print("write bfF0=02: result=\(w2?.result ?? 255) status=\(w2?.status ?? 255)")
+        usleep(500_000)
+        show("after writes")
+        let off = smc.debugWriteResult("bfF0", bytes: [0x00], explicitSize: 1)
+        print("restore bfF0=00: result=\(off?.result ?? 255) status=\(off?.status ?? 255)")
+        usleep(300_000)
+        show("after restore")
+    }
+    exit(0)
+}
+
 if CommandLine.arguments.contains("--smc-write-test") {
     let smc = SMCClient()
     print("AppleSMC open:", smc != nil)

@@ -8,7 +8,7 @@ Stamina is the renamed and unified successor to Decaf: one menu bar app, one set
 - **Charging** — limit ON by default, stop at **85%**, resume at **80%**. Detects available AppleSMC charge-control family by key presence: bfF0/bfD0/bfE0 firmware-managed (this Mac's Tahoe firmware), CHTE Tahoe, or CH0B/CH0C classic. Write/readback verified, journal + fail-safe: quit/crash/helper restart restores normal charging.
 - **Fans (core of macfan)** — live RPM/mode, system Auto, one manual target RPM for all fans clamped per fan to [min, max]. No temperature charts, presets or curves. Quit/crash/helper restart returns to Auto.
 - **Unified shell** — popover module switcher (Awake · Charging · Fans), settings sidebar (General · Awake · Charging · Fans · About), shared HelperClient, one status item.
-- **Shared helper v2** — one root LaunchDaemon (com.greatyingzi.stamina.helper) handles pmset disablesleep, charge SMC, fan SMC; XPC version/capability handshake; pending journals for lid/charge/fan.
+- **Shared helper (v2-generation protocol, wire version 3)** — one root LaunchDaemon (com.greatyingzi.stamina.helper) handles pmset disablesleep, charge SMC, fan SMC; XPC version/capability handshake; pending journals for lid/charge/fan. Wire 3 adds configureChargeBand and firmware-managed charge detection; older helpers still work for Awake but Charging/Fans ask for an update.
 - **Migration** — first launch copies Awake prefs from com.greatyingzi.decaf into com.greatyingzi.stamina and removes the old decaf login agent. The helper installer boots out/removes the old decaf helper/plist/pending dir and old /Applications/Decaf.app.
 
 ## Important discovery on this Mac
