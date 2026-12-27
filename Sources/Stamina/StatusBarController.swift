@@ -65,6 +65,7 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
     }
 
     func popoverDidClose(_ notification: Notification) {
+        shell.fans.setUIActive("popover", false)
         // NSHostingController owns the SwiftUI view tree; drop it until the next open.
         popover.contentViewController = nil
     }
@@ -82,7 +83,9 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
             .sink { [weak self] module in
                 self?.popover.contentSize = NSSize(width: StaminaLayout.popoverWidth, height: StaminaLayout.popoverHeight)
                 self?.shell.refreshAll()
-                _ = module
+                if self?.popover.isShown == true {
+                    self?.shell.fans.setUIActive("popover", module == .fans)
+                }
             }
             .store(in: &cancellables)
     }
@@ -125,6 +128,7 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
         }
         shell.refreshAll()
         ensurePopoverContent()
+        shell.fans.setUIActive("popover", shell.selectedModule == .fans)
         guard let button = statusItem.button else { return }
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         NSApp.activate(ignoringOtherApps: true)

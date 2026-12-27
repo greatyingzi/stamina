@@ -1,10 +1,12 @@
 import AppKit
 import SwiftUI
+import Combine
 
 @MainActor
 final class SettingsWindowController: NSObject, NSWindowDelegate {
     private var window: NSWindow?
     private let shell: AppShell
+    private var cancellables = Set<AnyCancellable>()
 
     init(shell: AppShell) {
         self.shell = shell
@@ -32,11 +34,26 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             window = newWindow
         }
 
+        if cancellables.isEmpty {
+            shell.$selectedSettingsSection
+                .receive(on: RunLoop.main)
+                .sink { [weak self] _ in self?.updateFanPolling() }
+                .store(in: &cancellables)
+        }
+
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+        updateFanPolling()
+    }
+
+    private func updateFanPolling() {
+        let active = window != nil && window?.isMiniaturized == false && shell.selectedSettingsSection == .fans
+        shell.fans.setUIActive("settings", active)
     }
 
     func windowWillClose(_ notification: Notification) {
+        shell.fans.setUIActive("settings", false)
+        cancellables.removeAll()
         // NSHostingView + the whole settings tree are dropped when the window closes.
         window = nil
     }

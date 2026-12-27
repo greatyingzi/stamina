@@ -8,8 +8,8 @@
 - **Stamina.app** (Swift/SwiftUI + AppKit, LSUIElement): one status item, one popover, one 720×560 settings window.
   - **AppShell**: owns the shared HelperClient, AwakeModule, ChargeModule, FanModule, module/settings selection, helper version state, legacy migration.
   - **AwakeModule** (formerly AppModel): session, durations, display/lid/low-battery settings, IOPM assertions (PreventUserIdleSystemSleep, PreventUserIdleDisplaySleep when Caffeine mode, PreventSystemSleep fallback), lid lease.
-  - **ChargeModule**: 85/80 hysteresis (nextAllowed), 15s refresh, helper v2 version gate, charge lease, AC/battery state, AlDente detection.
-  - **FanModule**: fan read polling every 3s, Auto/manual target RPM, JSON fan decode, helper v2 gate.
+  - **ChargeModule**: 85/80 hysteresis (nextAllowed), 30s refresh, helper v2 version gate, charge lease, AC/battery state, AlDente detection.
+  - **FanModule**: fan read polling every 3s only while Fans UI is visible (one-shot at launch), Auto/manual target RPM, JSON fan decode, helper v2 gate.
   - **Views**: PopoverRootView (header + module switcher + panel + footer), AwakePanelView, ChargePanelView, FanPanelView; SettingsView (custom sidebar: General/Awake/Charging/Fans/About).
 - **StaminaHelper** (root LaunchDaemon, Mach service com.greatyingzi.stamina.helper, label same):
   - XPC protocol StaminaHelperProtocol: version, ping, lid acquire/release, charge acquire/release, configureChargeBand, setChargingAllowed, readChargingInhibited, readFans, setFanMode; wire version = 3 (v2-generation protocol extended with configureChargeBand).
@@ -27,7 +27,7 @@
 - Charge lease: acquire/release per connection; only lease holder may setChargingAllowed. Last release or invalidation calls setAllowed(true). If charge is inhibited, helper writes charge-limit.pending before the SMC write; helper startup restores allowed=true and removes it.
 - Fan ownership: setFanMode(manual) adds the connection UUID to fanOwners; ignore if failed; last owner releases/invalidate sets Auto; helper startup with fan-manual.pending sets Auto.
 - App crash/quit: XPC invalidation triggers helper side releases; assertions release with process; modules reset on addInvalidationHandler and retry.
-- Helper restart: launchd KeepAlive restarts; pending journals restore harmless defaults before serving; app retries through 15s/3s timers and popover refresh.
+- Helper restart: launchd KeepAlive restarts; pending journals restore harmless defaults before serving; app retries through the 15s Awake / 30s Charging timers and popover refresh; Fan polling is on-demand.
 - Helper v1 / first wire-2 helper: version XPC missing or version < 3 → ChargeModule/FanModule set needsHelper; Awake still works via ping/lid. Popover footer shows "Helper needs update"; settings HelperStatusRow offers Install helper. configureChargeBand uses a non-invalidating proxy so an older helper lacking it does not churn the shared lid lease.
 - Single instance: main.swift checks NSRunningApplication(withBundleIdentifier: com.greatyingzi.stamina) excluding self; exit(0) if another instance exists.
 
@@ -37,14 +37,14 @@ ChargeModule.nextAllowed:
 - if currently allowed → percent < stop
 - if currently inhibited → percent <= resume
 Defaults: stop 85, resume 80; stop range 50–95 step 5; resume range 40–(stop−5).
-Evaluate only when enabled + helper wire version 3 + charge lease; on battery: allowed=true and status inactiveBattery; new AC connection: allowed=true first (charge to stop). 15s timer; parameters changing triggers evaluate immediately. All SMC writes done in helper; setChargingAllowed(false) writes pending journal; setAllowed(true) clears it.
+Evaluate only when enabled + helper wire version 3 + charge lease; on battery: allowed=true and status inactiveBattery; new AC connection: allowed=true first (charge to stop). 30s timer; parameters changing triggers evaluate immediately. All SMC writes done in helper; setChargingAllowed(false) writes pending journal; setAllowed(true) clears it.
 
 ## Fan decision logic (core)
 
 - All fans get the same target RPM, clamped per fan to [min, max].
 - FnMd=1 then FnTg float32 LE bytes; helper polls readback up to 1.5s; failure rolls back to Auto and clears journal.
 - Manual ownership tracked per connection; Auto writes FnMd=0 to all; helper polls all forced=false.
-- App reads fans via readFans JSON (index,current,min,max,target,forced); refresh every 3s; target RPM range from all fans; setting stored as fans.targetRPM (default 3000).
+- App reads fans via readFans JSON (index,current,min,max,target,forced); refresh every 3s only while the Fans popover/settings page is visible; target RPM range from all fans; setting stored as fans.targetRPM (default 3000).
 
 ## Known verification status (live on this Mac, 2026-12-27)
 
@@ -54,7 +54,7 @@ Evaluate only when enabled + helper wire version 3 + charge lease; on battery: a
 - Fans live: manual 3000 -> helper setFanMode ok; both target=3000, forced=true, current ramps to ~3000, fan-manual.pending; auto -> target=0, forced=false, current 0, pending removed. Fixes: fan index comparison (was F0 vs 0, so manual verification always failed); target readback poll extended to 4s (firmware target update lags); verified with F0Md/F0Tg and macfan status.
 - Lid live: SleepDisabled=1 with lid-awake.pending while session active. UURemote was observed clearing SleepDisabled 0 while our lease was still held; HelperService.addLidLease now always calls LidSleepPolicy.enable() (pmset -a disablesleep 1) even when the UUID lease is already in the set. Verified SleepDisabled=1 after refresh and again after 18s timer reassert.
 - Fail-safe live: kill -9 app -> helper invalidated lid/charge/fan -> SleepDisabled=0, bfF0=00, readInhibited=false, fans target=0/forced=false, all journals removed. Relaunch -> auto-start -> lid acquire, configureChargeBand, setChargingAllowed(inhibit) ok, bfF0=02, fans auto.
-- Helper restart live: kickstart -k twice. Startup restored pending lid/charge/fan, bfF0=00, fans auto, SleepDisabled=0. First restart: app reacquired via stamina://refresh. Second restart: no refresh; at next 15s timers helper logged lid acquire + configureBand + inhibit; SleepDisabled=1, bfF0=02, fans auto. Root cause of prior non-reconnect: XPC in-flight gates were not cleared and NSXPCConnection can survive/reconnect while helper leases are empty. Fixes: clear in-flight flags on invalidation; reassert lid lease, charge lease/band/desired state every 15s; always re-enable pmset in helper lid acquire.
+- Helper restart live: kickstart -k twice. Startup restored pending lid/charge/fan, bfF0=00, fans auto, SleepDisabled=0. First restart: app reacquired via stamina://refresh. Second restart: no refresh; at next 15s timers helper logged lid acquire + configureBand + inhibit; SleepDisabled=1, bfF0=02, fans auto. Root cause of prior non-reconnect: XPC in-flight gates were not cleared and NSXPCConnection can survive/reconnect while helper leases are empty. Fixes: clear in-flight flags on invalidation; reassert lid lease every 15s, charge lease/band/desired state every 30s; always re-enable pmset in helper lid acquire.
 - Migration: new stamina login agent / old decaf login agent removed; new helper wire 3 installed via helper installer; legacy daemon gone. AlDente quit + login removed; AlDente helper (started for side test) killed; stale admin prompt/SecurityAgent killed.
 - Artifact: Stamina-0.2.0.zip 1.4 MB, SHA-256 53a5985766bfb628ff0cb7e52c092b9191facc383948e44586a3737115213b15; installed app 2.6 MB; helper 216 KB; app RSS ~46 MB, helper cold ~11 MB, idle CPU 0.0%.
 

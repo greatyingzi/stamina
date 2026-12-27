@@ -55,7 +55,7 @@ More SwiftUI renders: [Awake idle](docs/app-preview-v3/popover-awake-idle.png) �
 - CLI: /Applications/Stamina.app/Contents/MacOS/Stamina --command charge:on (same commands become URLs).
 - Diagnostics: --diagnose, --version. --selftest, --render-preview and --render-app-icon are debug-build only; the release bundle omits preview/test code.
 
-## Defaults (v0.2.2)
+## Defaults (v0.2.3)
 
 | Setting | Default |
 |---|---|
@@ -73,15 +73,15 @@ More SwiftUI renders: [Awake idle](docs/app-preview-v3/popover-awake-idle.png) �
 
 ## Size & footprint
 
-- Release zip: ~545 KB. Installed app: ~1.1 MB (stripped main binary 623 KB, stripped helper 154 KB; app icon 288 KB).
+- Release zip: ~548 KB. Installed app: ~1.1 MB (stripped main binary 624 KB, stripped helper 154 KB; app icon 288 KB).
 - No third-party runtime dependencies, no network access, no telemetry.
-- Idle CPU 0.0%; app RSS ~39-42 MB (own physical footprint ~11.3 MB; the rest is shared system frameworks) and helper ~12 MB.
+- Idle CPU 0.0%; app RSS ~39-42 MB (own physical footprint ~10.8 MB; the rest is shared system frameworks) and helper ~12 MB. See [resource profile](docs/resource-profile.md) for the measured AppKit floor and idle duty cycle.
 
 ## Requirements
 
 - macOS 13 Ventura or newer (built/tested on macOS 26.7.5, Apple silicon).
 - One administrator approval for the shared helper.
-- Ad-hoc signed; no Developer ID/notarisation in v0.2.2.
+- Ad-hoc signed; no Developer ID/notarisation in v0.2.3.
 
 ## Install
 
@@ -94,7 +94,7 @@ brew install --cask stamina
 
 ### Release zip
 
-1. Download Stamina-0.2.2.zip from the [latest release](https://github.com/greatyingzi/stamina/releases/latest).
+1. Download Stamina-0.2.3.zip from the [latest release](https://github.com/greatyingzi/stamina/releases/latest).
 2. Unzip Stamina.app into /Applications.
 3. If Gatekeeper complains (ad-hoc signed, not notarised): xattr -dr com.apple.quarantine /Applications/Stamina.app
 4. Open Stamina (menu bar only, no Dock icon).
@@ -138,20 +138,20 @@ rm -rf /Applications/Stamina.app
 
 - Stamina's first launch copies the Awake preference keys from the old com.greatyingzi.decaf defaults domain and removes the old com.greatyingzi.decaf.login LaunchAgent.
 - The helper installer boots out and removes com.greatyingzi.decaf.helper, its plist, its pending journal, and the old /Applications/Decaf.app.
-- macfan's CLI and old app remain available; Stamina's Fans module carries only the core fan RPM / Auto / manual target RPM. Temperature charts, presets, curves and localisation are not in v0.2.2.
+- macfan's CLI and old app remain available; Stamina's Fans module carries only the core fan RPM / Auto / manual target RPM. Temperature charts, presets, curves and localisation are not in v0.2.3.
 
 ## How it works
 
 - **Awake/Charging/Fans modules** are compile-time modules registered in ModuleRegistry (ModuleID: awake, charging, fans); the shell (AppShell) owns one HelperClient and the three @MainActor module models. Adding a module = new model + panel/settings views + registry entry.
 - **DecafHelper → StaminaHelper**: one root LaunchDaemon at /Library/LaunchDaemons/com.greatyingzi.stamina.helper.plist, Mach service com.greatyingzi.stamina.helper. The XPC protocol has a version method (wire version 3) and capabilities; older helpers (v1, or the first wire-2 build without configureChargeBand) still satisfy Awake but Charging/Fans show “Helper update needed” until updated.
 - **Lid**: Awake holds an IOPM assertion for idle sleep + PreventSystemSleep (AC fallback) + pmset disablesleep via a lid lease. The helper re-runs pmset -a disablesleep 1 on every lid-lease acquire, so another process clearing SleepDisabled (observed: UURemote) cannot leave a held lease unprotected. Lid helper journal: /Library/Application Support/Stamina/lid-awake.pending.
-- **Charging**: module reads battery every 15s; AC + enabled → hysteresis decision (allow below resume; inhibit at/above stop; keep state in between). It sends stop/resume to the helper (configureChargeBand). Helper activates the firmware band bfF0=02 + bfD0=upper + bfE0=lower (write order: deactivate, upper, lower, activate) on firmware-managed Macs, or writes CHTE/CH0B in older modes, and verifies readback. Journal: /Library/Application Support/Stamina/charge-limit.pending; restored on helper start / connection loss / quit.
-- **Fans**: helper reads FNum, F0Ac/F0Mn/F0Mx/F0Tg/F0Md; manual = FnMd 1 + FnTg float LE target, clamped per fan; auto = FnMd 0; readback verified. Journal: /Library/Application Support/Stamina/fan-manual.pending; helper start / connection loss / quit → Auto.
+- **Charging**: module reads battery every 30s; AC + enabled → hysteresis decision (allow below resume; inhibit at/above stop; keep state in between). It sends stop/resume to the helper (configureChargeBand). Helper activates the firmware band bfF0=02 + bfD0=upper + bfE0=lower (write order: deactivate, upper, lower, activate) on firmware-managed Macs, or writes CHTE/CH0B in older modes, and verifies readback. Journal: /Library/Application Support/Stamina/charge-limit.pending; restored on helper start / connection loss / quit.
+- **Fans**: helper reads FNum, F0Ac/F0Mn/F0Mx/F0Tg/F0Md; manual = FnMd 1 + FnTg float LE target, clamped per fan; auto = FnMd 0; readback verified. The 3s fan poll runs only while the Fans popover or Fans Settings page is visible (one-shot read at launch); with no UI there is no fan timer. Journal: /Library/Application Support/Stamina/fan-manual.pending; helper start / connection loss / quit → Auto.
 - **Fail-safe**: lid → allow sleep, charging → allow, fans → Auto when the app quits/crashes or the helper connection is lost. Quitting the app restores the harmless defaults.
-- **Helper restart / reconnect**: helper startup restores pending lid/charge/fan journals to harmless defaults; the app's 15s Awake/Charging timers re-assert the lid lease, band and desired charge state (stamina://refresh does it immediately), while Fans stay Auto. Live-verified with launchctl kickstart -k twice, including timer-only recovery with no manual refresh.
+- **Helper restart / reconnect**: helper startup restores pending lid/charge/fan journals to harmless defaults; the app's periodic Awake/Charging timers (15s / 30s) re-assert the lid lease, band and desired charge state (stamina://refresh does it immediately), while Fans stay Auto. Live-verified with launchctl kickstart -k twice, including timer-only recovery with no manual refresh.
 - **SMC client**: a small Swift AppleSMC IOKit layer in StaminaHelper (ported from macfan-rs). Every read/write checks the SMC result field (not just kern_return). Charge control auto-detects: bfF0/bfD0/bfE0 firmware-managed (bfD0/bfE0 are ui32 percentages stored little-endian), CHTE 4-byte Tahoe, or CH0B/CH0C 1-byte classic. Fan keys use flt/ui8.
 
-## Limitations (v0.2.2)
+## Limitations (v0.2.3)
 
 - Physical lid-close behavior has not been exercised by physically closing the lid; helper pmset control is covered by the live lease tests above.
 - Low-battery auto-stop and timed expiry are covered by code/self-tests, not real power-loss/time-lapse tests yet.
@@ -178,7 +178,7 @@ rm -rf /Applications/Stamina.app
 swift build
 .build/debug/Stamina --selftest
 .build/debug/Stamina --render-preview docs/app-preview-v2
-./scripts/bundle.sh          # dist/Stamina.app, version 0.2.2
+./scripts/bundle.sh          # dist/Stamina.app, version 0.2.3
 ~~~
 
 - CLI self-tests replace XCTest (the CommandLineTools install here has no XCTest module).

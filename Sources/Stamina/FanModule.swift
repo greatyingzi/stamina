@@ -29,6 +29,7 @@ final class FanModule: ObservableObject {
     private let defaults: UserDefaults
     private let helper: HelperClient
     private var timer: Timer?
+    private var activeUISources: Set<String> = []
     private var checkInFlight = false
     private var refreshInFlight = false
     private var setInFlight = false
@@ -52,8 +53,21 @@ final class FanModule: ObservableObject {
         helper.addInvalidationHandler { [weak self] in
             Task { @MainActor in self?.handleInvalidated() }
         }
-        startTimer()
+        // One-shot read at launch; the 3s timer runs only while a Fans UI is open.
         refreshNow()
+    }
+
+    /// Sources are "popover" and "settings"; polling runs only while at least one is open.
+    func setUIActive(_ source: String, _ active: Bool) {
+        let wasEmpty = activeUISources.isEmpty
+        if active { activeUISources.insert(source) } else { activeUISources.remove(source) }
+        if activeUISources.isEmpty {
+            timer?.invalidate()
+            timer = nil
+        } else if wasEmpty {
+            startTimer()
+            refreshNow()
+        }
     }
 
     private func startTimer() {
@@ -135,7 +149,7 @@ final class FanModule: ObservableObject {
     }
 
     func applyManualTarget() {
-        guard helperReady, !setInFlight, !fans.isEmpty else { return }
+        guard helperReady, !setInFlight else { return }
         let target = Int(min(max(Double(targetRPM), minAllRPM), maxAllRPM))
         setInFlight = true
         busy = true
