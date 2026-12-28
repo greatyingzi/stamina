@@ -1,0 +1,54 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box} html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#06120d;font-family:"SF Pro Display","Helvetica Neue",-apple-system,sans-serif;color:#eef4ef}
+#wall{position:absolute;inset:0;background:radial-gradient(1100px 750px at 78% 24%,rgba(130,190,120,.38),transparent 62%),radial-gradient(900px 800px at 12% 86%,rgba(183,242,107,.14),transparent 68%),linear-gradient(140deg,#07140f 0%,#112e23 48%,#05100c 100%)}
+#ghost{position:absolute;right:280px;bottom:60px;width:650px;opacity:.08;filter:blur(8px);transform:rotate(-9deg)}
+.notch{position:absolute;left:50%;transform:translateX(-50%);top:0;width:208px;height:16px;background:#000;border-radius:0 0 16px 16px;z-index:20}
+.menubar{position:absolute;left:0;right:0;top:0;height:44px;background:rgba(3,9,7,.72);backdrop-filter:blur(18px);border-bottom:1px solid rgba(238,244,239,.12);z-index:22;display:flex;align-items:center;justify-content:space-between;padding:0 22px}
+.menus{display:flex;align-items:center;gap:22px;font-size:17px;color:rgba(238,244,239,.86)} .menus b{font-weight:700}
+.status{display:flex;align-items:center;gap:16px}
+.sys{width:18px;height:18px;display:block;opacity:.88;stroke:#eef4ef;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.clock{font-size:15px;font-weight:600;color:rgba(238,244,239,.88);letter-spacing:.02em}
+.sicon{width:23px;height:23px;border-radius:7px;display:block;box-shadow:0 0 12px rgba(183,242,107,.2)}
+.toggle{position:relative;display:flex;align-items:center;justify-content:center;width:34px;height:26px;border-radius:8px;border:1px solid rgba(183,242,107,.58);background:rgba(183,242,107,.13);box-shadow:0 0 16px rgba(183,242,107,.22)}
+.toggle svg{width:18px;height:18px;stroke:#b7f26b;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.toggle .dot{position:absolute;right:-3px;top:-3px;width:8px;height:8px;border-radius:50%;background:#b7f26b;box-shadow:0 0 9px rgba(183,242,107,.75)}
+.shelf{position:absolute;right:32px;top:58px;height:72px;border-radius:20px;background:linear-gradient(180deg,#123628 0%,#071713 100%);border:1px solid rgba(183,242,107,.30);box-shadow:0 28px 50px rgba(0,0,0,.48),0 0 46px rgba(183,242,107,.12),inset 0 1px 0 rgba(238,244,239,.08);display:flex;align-items:center;gap:10px;padding:10px 14px;z-index:25}
+.shelf:before{content:'';position:absolute;top:-7px;right:156px;width:14px;height:14px;background:linear-gradient(180deg,#123628,#123628);border-left:1px solid rgba(183,242,107,.30);border-top:1px solid rgba(183,242,107,.30);transform:rotate(45deg);border-radius:3px 0 0 0}
+.slabel{display:flex;flex-direction:column;gap:2px;margin-right:6px;padding-right:13px;border-right:1px solid rgba(238,244,239,.11)}
+.slabel b{font-family:ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:.18em;color:#a4e85f;font-weight:700}
+.slabel span{font-family:ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:.12em;color:#81968c}
+.tile{width:39px;height:39px;border-radius:11px;background:#f3f6f3;display:flex;align-items:center;justify-content:center;box-shadow:0 7px 14px rgba(0,0,0,.28),inset 0 0 0 1px rgba(15,31,24,.08);flex:0 0 auto}
+.tile svg{width:22px;height:22px;stroke:#1b3327;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tile.more{background:#183a2a;color:#a4e85f;font-family:ui-monospace,Menlo,monospace;font-size:14px;font-weight:700;box-shadow:inset 0 0 0 1px rgba(183,242,107,.2)}
+.callout{position:absolute;left:900px;top:88px;color:rgba(238,244,239,.78);font-size:24px;letter-spacing:-.01em;z-index:30}
+.callout b{color:#a4e85f}
+.arrow{position:absolute;right:106px;top:75px;width:1px;height:17px;background:rgba(183,242,107,.6)}
+.caption{position:absolute;left:64px;bottom:50px;font-family:ui-monospace,Menlo,monospace;font-size:15px;letter-spacing:.16em;color:rgba(238,244,239,.5)}
+.caption b{color:#a4e85f}
+</style></head><body>
+<div id="wall"></div>
+<img id="ghost" src="../../../assets/AppIcon-1024.png">
+<div class="notch"></div>
+<div class="menubar">
+ <div class="menus"><b>Stamina</b><span>File</span><span>Edit</span><span>View</span><span>Window</span><span>Help</span></div>
+ <div class="status">
+   <img class="sicon" src="../../../assets/AppIcon-1024.png">
+   <div class="toggle"><span class="dot"></span><svg viewBox="0 0 20 20"><path d="M5 7.5l5 5 5-5"/></svg></div>
+   <svg class="sys" viewBox="0 0 20 20"><path d="M2 6c4.5 3.2 11.5 3.2 16 0M5 9.3c2.8 1.6 7.2 1.6 10 0M8 12.4c1.2.7 2.8.7 4 0"/><circle cx="10" cy="15.2" r="1" fill="#eef4ef"/></svg>
+   <svg class="sys" viewBox="0 0 20 20"><rect x="2.5" y="6" width="13" height="8" rx="2"/><path d="M17 8.5v3"/><path d="M5 9.2h6.5"/></svg>
+   <span class="clock">Tue 12:20</span>
+ </div>
+</div>
+<div class="callout">One click on <b>▾</b> → all tucked icons</div>
+<div class="arrow"></div>
+<div class="shelf">
+  <div class="slabel"><b>TRAY</b><span>6 tucked</span></div>
+  <div class="tile"><svg viewBox="0 0 24 24"><path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v8.5A2.5 2.5 0 0 1 19 18H9l-4 3v-3H4A2.5 2.5 0 0 1 1.5 15.5V7A1.5 1.5 0 0 1 3 5.5Z"/><path d="M7 10h10M7 13h6"/></svg></div>
+  <div class="tile"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 14h2M14 14h2M8 17h2M14 17h2"/></svg></div>
+  <div class="tile"><svg viewBox="0 0 24 24"><rect x="8.5" y="3" width="7" height="12" rx="3.5"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"/></svg></div>
+  <div class="tile"><svg viewBox="0 0 24 24"><path d="M4 13v-2.5a8 8 0 0 1 16 0V13"/><rect x="2.5" y="12" width="4" height="7" rx="2"/><rect x="17.5" y="12" width="4" height="7" rx="2"/><path d="M20 19c0 1.7-1.3 3-3 3h-3"/></svg></div>
+  <div class="tile"><svg viewBox="0 0 24 24"><path d="M6.5 18.5h11a3.5 3.5 0 0 0 .4-7 5.5 5.5 0 0 0-10.6-1.6 4.2 4.2 0 0 0-.8 8.6Z"/></svg></div>
+  <div class="tile"><svg viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L10 22l9-11.5h-6.5L13 2Z"/></svg></div>
+</div>
+<div class="caption"><b>STAMINA</b> · TRAY SHELF · ONE-CLICK EXPAND</div>
+</body></html>

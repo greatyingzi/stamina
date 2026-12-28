@@ -187,7 +187,8 @@ rm -rf /Applications/Stamina.app
 
 - [UI redesign v0.3 — Volt & Ink](docs/ui-redesign/design-spec.md)
 - [UI reference board](docs/ui-redesign/reference-board.md) · [final QA](docs/ui-redesign/final-qa.md)
-- - [R4 unified framework](docs/design-r4-unified-app.md)
+- [R4 unified framework](docs/design-r4-unified-app.md)
+- [R5 Tray module](docs/ui-redesign/tray/design.md) · [open-source research](docs/ui-redesign/tray/research.md)
 - [R3 charge limit](docs/design-r3-charge-limit.md)
 - [R1/R2 design history](docs/design-v0.1.md) and [R2 changes](docs/design-r2.md)
 - [Architecture v0.1 history](docs/architecture-v0.1.md)
