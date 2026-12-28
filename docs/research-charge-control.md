@@ -55,7 +55,7 @@ Stamina 0.2.11 currently **always** auto-discharges above 85. That matches the u
 
 - 0.2.11 uses CH0I to force discharge; verified CH0I=1 → `pmset` "Battery Power / discharging" while AC is attached, CH0I=0 → AC/charged.
 - The first run discharged from 100% to the stop 85%, then entered holding; battery reading continued down 85→80 with AC attached and `allowed=false`.
-- At 80% Stamina set `allowed=true` and the helper accepted `setChargingAllowed(allow)`, but `pmset` still said "80%; AC attached; not charging" for over 10 minutes. Turning Stamina's limit **off** at that point did not start charging either, which points to another system charging policy (Optimized Battery Charging / a native limit) rather than the Stamina state machine.
+- At 80% Stamina set `allowed=true` and the helper accepted `setChargingAllowed(allow)`, but `pmset` still said "80%; AC attached; not charging" for over 10 minutes. Turning Stamina's limit **off** at that point did not start charging either. This is confirmed in the system log: `PowerUIAgent ... Limited charging to 80 for reason 'optimizedBatteryCharging'` (20:06–20:23 on 2026-12-28). It is macOS Optimized Battery Charging, not the Stamina state machine.
 - Therefore: before drawing conclusions from the 80→85 leg, check for and disable macOS Optimized Battery Charging / native charge limit (and other charge controllers). This is exactly the conflict BatFi documents.
 
 ## Recommendations for Stamina
