@@ -8,7 +8,7 @@ enum StaminaHelperConstants {
     static let pendingPath = "/Library/Application Support/Stamina/lid-awake.pending"
     static let chargePendingPath = "/Library/Application Support/Stamina/charge-limit.pending"
     static let fanPendingPath = "/Library/Application Support/Stamina/fan-manual.pending"
-    static let helperVersion = 3
+    static let helperVersion = 4
 }
 
 /// XPC protocol implemented by the root helper (lid + charge + fans; wire version 3).
@@ -21,6 +21,7 @@ enum StaminaHelperConstants {
     func releaseChargeLease(withReply reply: @escaping (Bool) -> Void)
     func configureChargeBand(stopPercent: Int, resumePercent: Int, withReply reply: @escaping (Bool) -> Void)
     func setChargingAllowed(_ allowed: Bool, withReply reply: @escaping (Bool, String) -> Void)
+    func setChargeDischarging(_ discharging: Bool, withReply reply: @escaping (Bool, String) -> Void)
     func readChargingInhibited(withReply reply: @escaping (Bool, String) -> Void)
     func readFans(withReply reply: @escaping (String) -> Void)
     func setFanMode(_ manual: Bool, targetRPM: Int, withReply reply: @escaping (Bool, String) -> Void)
@@ -130,6 +131,16 @@ class HelperClient: LidAwakeControlling {
         }
         proxy.configureChargeBand(stopPercent: stopPercent, resumePercent: resumePercent) { ok in
             DispatchQueue.main.async { completion(ok) }
+        }
+    }
+
+    func setChargeDischarging(_ discharging: Bool, completion: @escaping (Bool, String) -> Void) {
+        guard let proxy = proxy(errorHandler: { DispatchQueue.main.async { completion(false, "Helper connection failed") } }) else {
+            DispatchQueue.main.async { completion(false, "Helper not running") }
+            return
+        }
+        proxy.setChargeDischarging(discharging) { ok, message in
+            DispatchQueue.main.async { completion(ok, message) }
         }
     }
 

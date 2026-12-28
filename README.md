@@ -13,7 +13,7 @@ Stamina is a small open-source macOS menu bar app. Formerly Decaf, it is now a u
 | Module | Core job |
 |---|---|
 | **Awake** | Keep the Mac awake (idle and lid closed) while the display can sleep and lock. |
-| **Charging** | Hold the battery in a healthy band on AC: stop charging at **85%**, resume below **80%**. |
+| **Charging** | Hold the battery in a healthy band on AC: discharge to **85%** if enabled above it, stop charging at **85%**, resume below **80%**. |
 | **Fans** | Read fan RPM/mode; switch between system Auto and one manual target RPM for all fans. |
 
 Everything else is deliberately left out: each module does only its core job. No telemetry, no accounts, no network access, MIT licensed.
@@ -55,10 +55,11 @@ https://github.com/user-attachments/assets/0e108734-f6ba-49c5-ab8b-d137ca1acfff
 ### Charging (core only)
 
 - Limit charging toggle, default **ON**.
-- **Stop charging at 85%**, **resume charging below 80%** (5-point hysteresis). Both adjustable as core thresholds; default 85/80.
+- **Stop charging at 85%**, **resume charging below 80%** (5-point hysteresis). Both adjustable as core thresholds; default 85/80. If the limit is enabled while the battery is above 85% on AC, the helper disables the adapter and **discharges down to 85%** first; all later charging stops at 85%.
+- Auto-discharge uses the rarer SMC key **CH0I** (0x01 = force battery discharge, 0x00 = restore AC). If the Mac does not expose CH0I, the limit still inhibits charging and clearly reports that it cannot discharge; it does not pretend to be in the band.
 - Only applies on AC power while Stamina is running. On battery the limit is inactive and charging is allowed.
 - SMC charge control is detected by **key presence**, never by macOS version: newer firmware uses **bfF0/bfD0/bfE0** firmware-managed limits (upper/lower percentages, activation 0x02); Tahoe uses **CHTE** (4-byte: 0x01 disables, 0x00 enables); classic firmware uses **CH0B/CH0C** (0x02 inhibits, 0x00 allows). This Mac's Tahoe firmware exposes bfF0/bfD0/bfE0 and has no CH0B/CHTE, so Stamina uses the firmware-managed path. Every write is read back; on failure charging is restored.
-- Quit / crash / helper restart → normal charging is restored (fail-safe). No discharge, calibration, health report, sailing or sailing-style extras.
+- Quit / crash / helper restart → normal charging is restored (fail-safe); the helper clears CH0I and charge inhibition when its lease is gone. No calibration, health report or sailing-style extras beyond the one-way discharge-to-limit.
 - Detects a running AlDente and shows a warning: only one charge controller should run. On this Tahoe firmware AlDente's CH0B key is absent and its limit was not taking effect; AlDente was quit and removed from login for the v0.2 migration.
 
 ### Fans (core of macfan)

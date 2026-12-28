@@ -131,6 +131,7 @@ extension UIBridge {
         case .inactiveBattery: return ("inactiveBattery", nil)
         case .charging: return ("charging", nil)
         case .holding: return ("holding", nil)
+        case .discharging: return ("discharging", nil)
         case .needsHelper: return ("needsHelper", nil)
         case .unsupported: return ("unsupported", nil)
         case .error(let message): return ("error", message)

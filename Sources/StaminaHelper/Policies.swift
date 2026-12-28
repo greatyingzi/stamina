@@ -107,6 +107,25 @@ final class ChargePolicy {
         return setAllowed(true).0
     }
 
+    /// CH0I is the adapter-disable / forced-discharge key discovered by the Battery.app project.
+    /// It is independent of the charge-inhibit key: only use it while an inhibit is also set.
+    func setDischarging(_ on: Bool) -> (Bool, String) {
+        guard let smc = smc else { return (false, "AppleSMC unavailable") }
+        guard let current = smc.readByte("CH0I", explicitSize: 1) else {
+            return (false, "CH0I not available")
+        }
+        let target: UInt8 = on ? 0x01 : 0x00
+        if current == target { return (true, "") }
+        guard smc.writeByte("CH0I", value: target, explicitSize: 1) else {
+            return (false, "CH0I write failed")
+        }
+        for _ in 0..<20 {
+            if smc.readByte("CH0I", explicitSize: 1) == target { return (true, "") }
+            usleep(50_000)
+        }
+        return (false, "CH0I readback mismatch")
+    }
+
     func readInhibited() -> (inhibited: Bool, ok: Bool, error: String) {
         guard let smc = smc else { return (false, false, "AppleSMC unavailable") }
         switch mode {

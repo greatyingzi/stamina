@@ -1,6 +1,36 @@
 import AppKit
 import Foundation
 
+if let index = CommandLine.arguments.firstIndex(of: "--smc-write-ch0i"), index + 1 < CommandLine.arguments.count, let value = UInt8(CommandLine.arguments[index + 1]) {
+    let smc = SMCClient()
+    print("AppleSMC open:", smc != nil)
+    if let smc {
+        print("CH0I before:", smc.readByte("CH0I", explicitSize: 1).map { String(format: "%02x", $0) } ?? "nil")
+        let ok = smc.writeByte("CH0I", value: value, explicitSize: 1)
+        print("write CH0I=\(value):", ok)
+        print("CH0I after:", smc.readByte("CH0I", explicitSize: 1).map { String(format: "%02x", $0) } ?? "nil")
+    }
+    exit(0)
+}
+
+if let index = CommandLine.arguments.firstIndex(of: "--smc-write-chte"), index + 1 < CommandLine.arguments.count, let value = UInt8(CommandLine.arguments[index + 1]) {
+    let smc = SMCClient()
+    print("AppleSMC open:", smc != nil)
+    if let smc {
+        let target = [value, 0, 0, 0]
+        print("writing CHTE:", target.map { String(format: "%02x", $0) }.joined(separator: " "))
+        let ok = smc.write("CHTE", bytes: target, explicitSize: 4)
+        print("write ok:", ok)
+        for _ in 0..<5 {
+            if let bytes = smc.read("CHTE", explicitSize: 4)?.bytes {
+                print("read CHTE:", bytes.map { String(format: "%02x", $0) }.joined(separator: " "))
+            }
+            usleep(100_000)
+        }
+    }
+    exit(0)
+}
+
 if CommandLine.arguments.contains("--smc-probe") {
     let smc = SMCClient()
     print("AppleSMC open:", smc != nil)
@@ -152,6 +182,10 @@ final class HelperConnection: NSObject, StaminaHelperProtocol {
         service.setChargingAllowed(leaseID, allowed: allowed, reply: reply)
     }
 
+    func setChargeDischarging(_ discharging: Bool, withReply reply: @escaping (Bool, String) -> Void) {
+        service.setChargeDischarging(leaseID, discharging: discharging, reply: reply)
+    }
+
     func readChargingInhibited(withReply reply: @escaping (Bool, String) -> Void) {
         service.readChargingInhibited(reply: reply)
     }
@@ -195,6 +229,8 @@ final class HelperService {
             _ = chargePolicy.restorePendingIfNeeded()
             NSLog("StaminaHelper: restored pending charge limit")
         }
+        // A restarted helper owns no live lease: never leave the adapter disabled.
+        _ = chargePolicy.setDischarging(false)
         if fanPolicy.hasPendingRestore {
             _ = fanPolicy.restorePendingIfNeeded()
             NSLog("StaminaHelper: restored pending fan manual state")
@@ -246,6 +282,7 @@ final class HelperService {
         withQueue {
             let removed = self.chargeLeases.remove(id) != nil
             if removed && self.chargeLeases.isEmpty {
+                _ = self.chargePolicy.setDischarging(false)
                 let result = self.chargePolicy.setAllowed(true)
                 reply(result.0)
             } else {
@@ -263,6 +300,18 @@ final class HelperService {
             let ok = self.chargePolicy.configure(stopPercent: stopPercent, resumePercent: resumePercent)
             NSLog("StaminaHelper: configureChargeBand(stop=%d, resume=%d) -> %@", stopPercent, resumePercent, ok ? "ok" : "rejected")
             reply(ok)
+        }
+    }
+
+    func setChargeDischarging(_ id: UUID, discharging: Bool, reply: @escaping (Bool, String) -> Void) {
+        withQueue {
+            guard self.chargeLeases.contains(id) else {
+                reply(false, "No charge lease")
+                return
+            }
+            let result = self.chargePolicy.setDischarging(discharging)
+            NSLog("StaminaHelper: setChargeDischarging(%@) -> %@ %@", discharging ? "on" : "off", result.0 ? "ok" : "failed", result.1)
+            reply(result.0, result.1)
         }
     }
 
@@ -315,8 +364,9 @@ final class HelperService {
                 NSLog("StaminaHelper: lid invalidated -> released last lease")
             }
             if self.chargeLeases.remove(id) != nil && self.chargeLeases.isEmpty {
+                _ = self.chargePolicy.setDischarging(false)
                 _ = self.chargePolicy.setAllowed(true)
-                NSLog("StaminaHelper: charge invalidated -> charging allowed")
+                NSLog("StaminaHelper: charge invalidated -> discharging off, charging allowed")
             }
             if self.fanOwners.remove(id) != nil && self.fanOwners.isEmpty {
                 _ = self.fanPolicy.setMode(manual: false, targetRPM: 0)

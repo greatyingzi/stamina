@@ -6,7 +6,7 @@ enum StaminaConstants {
 
 enum StaminaHelperConstants {
     static let machService = "com.greatyingzi.stamina.helper"
-    static let helperVersion = 3
+    static let helperVersion = 4
     static let lidPendingPath = "/Library/Application Support/Stamina/lid-awake.pending"
     static let chargePendingPath = "/Library/Application Support/Stamina/charge-limit.pending"
     static let fanPendingPath = "/Library/Application Support/Stamina/fan-manual.pending"
@@ -23,6 +23,7 @@ enum StaminaHelperConstants {
     func releaseChargeLease(withReply reply: @escaping (Bool) -> Void)
     func configureChargeBand(stopPercent: Int, resumePercent: Int, withReply reply: @escaping (Bool) -> Void)
     func setChargingAllowed(_ allowed: Bool, withReply reply: @escaping (Bool, String) -> Void)
+    func setChargeDischarging(_ discharging: Bool, withReply reply: @escaping (Bool, String) -> Void)
     func readChargingInhibited(withReply reply: @escaping (Bool, String) -> Void)
     func readFans(withReply reply: @escaping (String) -> Void)
     func setFanMode(_ manual: Bool, targetRPM: Int, withReply reply: @escaping (Bool, String) -> Void)

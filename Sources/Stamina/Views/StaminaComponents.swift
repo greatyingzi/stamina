@@ -258,7 +258,7 @@ struct ChargeStatusHero: View {
     @ObservedObject var model: ChargeModule
 
     var body: some View {
-        let holding = model.status == .holding
+        let holding = model.status == .holding || model.status == .discharging
         let percent = model.batteryPercent
         HStack(spacing: 12) {
             StaminaDial(

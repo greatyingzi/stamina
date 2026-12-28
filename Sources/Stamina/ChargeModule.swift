@@ -12,6 +12,7 @@ final class ChargeModule: ObservableObject {
         case inactiveBattery
         case charging
         case holding
+        case discharging
         case needsHelper
         case unsupported
         case error(String)
@@ -33,6 +34,8 @@ final class ChargeModule: ObservableObject {
     private var bandConfigured = false
     private var lastOnBattery: Bool?
     private var allowed = true
+    private var discharging = false
+    private var dischargeInFlight = false
     private var lastChargeLogSignature = ""
 
     @Published private(set) var enabled: Bool
@@ -172,29 +175,60 @@ final class ChargeModule: ObservableObject {
     }
 
     private func evaluate() {
-        guard enabled else { status = .off; return }
-        guard helperReady, leaseActive else { status = .needsHelper; return }
-        guard !setInFlight, !configureInFlight else { return }
+        guard enabled else { status = .off; logChargeStateIfChanged(); return }
+        guard helperReady, leaseActive else { status = .needsHelper; logChargeStateIfChanged(); return }
+        guard !setInFlight, !configureInFlight, !dischargeInFlight else { return }
 
         updateBattery()
-        let onBattery = isOnBattery
+        // While CH0I is on, IOPS reports Battery Power even though the adapter is attached.
+        // Own the discharge window explicitly: keep discharging until the upper bound is met.
+        let onBattery = isOnBattery && !discharging
         if onBattery != lastOnBattery {
             lastOnBattery = onBattery
             if !onBattery {
-                // Fresh AC connection: default to charging to the upper bound.
+                // Fresh AC connection: normal charging state; the band decision below
+                // immediately starts discharging if we are above the upper bound.
                 allowed = true
             }
         }
 
         if onBattery {
-            if !allowed { allowed = true; requestAllowed(true) }
             status = .inactiveBattery
-            logChargeStateIfChanged()
+            if discharging {
+                requestDischarge(false) { [weak self] in
+                    guard let self else { return }
+                    if !self.allowed { self.allowed = true; self.requestAllowed(true) } else { self.updateStatus() }
+                }
+            } else if !allowed {
+                allowed = true
+                requestAllowed(true)
+            } else {
+                logChargeStateIfChanged()
+            }
             return
         }
 
         guard let percent = batteryPercent else {
             status = .error("Battery level unavailable")
+            logChargeStateIfChanged()
+            return
+        }
+
+        if percent > stopPercent {
+            if allowed {
+                // Inhibit charging first, then begin the one-way discharge to the upper bound.
+                requestAllowed(false) { [weak self] in self?.evaluate() }
+            } else if !discharging {
+                requestDischarge(true)
+            } else {
+                status = .discharging
+                logChargeStateIfChanged()
+            }
+            return
+        }
+
+        if discharging {
+            requestDischarge(false) { [weak self] in self?.evaluate() }
             return
         }
 
@@ -205,13 +239,13 @@ final class ChargeModule: ObservableObject {
         updateStatus()
     }
 
-    /// Pure hysteresis decision; exposed for self-tests.
+    /// Pure hysteresis decision; exposed to self-tests.
     static func nextAllowed(currentAllowed: Bool, percent: Int, stop: Int, resume: Int) -> Bool {
         if currentAllowed { return percent < stop }
         return percent <= resume
     }
 
-    private func requestAllowed(_ value: Bool) {
+    private func requestAllowed(_ value: Bool, completion: (() -> Void)? = nil) {
         setInFlight = true
         helper.setChargingAllowed(value) { [weak self] ok, message in
             guard let self = self else { return }
@@ -223,25 +257,45 @@ final class ChargeModule: ObservableObject {
                 self.helperMessage = message.isEmpty ? "SMC charging write failed." : message
                 if message.lowercased().contains("unsupported") {
                     self.status = .unsupported
+                    completion?()
                     return
                 }
             }
             self.updateStatus()
+            completion?()
+        }
+    }
+
+    private func requestDischarge(_ value: Bool, completion: (() -> Void)? = nil) {
+        guard !dischargeInFlight else { return }
+        dischargeInFlight = true
+        helper.setChargeDischarging(value) { [weak self] ok, message in
+            guard let self else { return }
+            self.dischargeInFlight = false
+            if ok {
+                self.discharging = value
+                self.helperMessage = nil
+            } else {
+                self.discharging = false
+                self.helperMessage = message.isEmpty ? "SMC discharge write failed." : message
+            }
+            self.updateStatus()
+            completion?()
         }
     }
 
     private func logChargeStateIfChanged() {
-        let sig = "\(enabled)|\(status)|\(allowed)|\(batteryPercent ?? -1)|\(isOnBattery)|\(isCharging)|\(helperReady)|\(leaseActive)|\(stopPercent)|\(resumePercent)"
+        let sig = "\(enabled)|\(status)|\(allowed)|\(discharging)|\(batteryPercent ?? -1)|\(isOnBattery)|\(isCharging)|\(helperReady)|\(leaseActive)|\(stopPercent)|\(resumePercent)"
         guard sig != lastChargeLogSignature else { return }
         lastChargeLogSignature = sig
-        ExternalDisplayLog.write("charge state enabled=\(enabled) status=\(status) allowed=\(allowed) battery=\(batteryPercent ?? -1) onBattery=\(isOnBattery) charging=\(isCharging) helperReady=\(helperReady) lease=\(leaseActive) stop=\(stopPercent) resume=\(resumePercent)")
+        ExternalDisplayLog.write("charge state enabled=\(enabled) status=\(status) allowed=\(allowed) discharging=\(discharging) battery=\(batteryPercent ?? -1) onBattery=\(isOnBattery) charging=\(isCharging) helperReady=\(helperReady) lease=\(leaseActive) stop=\(stopPercent) resume=\(resumePercent)")
     }
 
     private func updateStatus() {
         if !enabled { status = .off; logChargeStateIfChanged(); return }
         if !helperReady || !leaseActive { status = .needsHelper; logChargeStateIfChanged(); return }
-        if isOnBattery { status = .inactiveBattery; logChargeStateIfChanged(); return }
-        status = allowed ? .charging : .holding
+        if isOnBattery && !discharging { status = .inactiveBattery; logChargeStateIfChanged(); return }
+        status = discharging ? .discharging : (allowed ? .charging : .holding)
         logChargeStateIfChanged()
     }
 
@@ -254,6 +308,8 @@ final class ChargeModule: ObservableObject {
         leaseInFlight = false
         setInFlight = false
         configureInFlight = false
+        dischargeInFlight = false
+        discharging = false
         status = .needsHelper
         helperMessage = "Helper connection lost — retrying."
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
@@ -278,6 +334,8 @@ final class ChargeModule: ObservableObject {
                 helper.releaseChargeLease { _ in }
             }
             allowed = true
+            discharging = false
+            dischargeInFlight = false
             bandConfigured = false
             helperMessage = nil
         }
@@ -314,6 +372,7 @@ final class ChargeModule: ObservableObject {
         case .inactiveBattery: return "Limit inactive on battery"
         case .charging: return "Charging to \(stopPercent)%"
         case .holding: return "Holding · limit \(stopPercent)%"
+        case .discharging: return "Discharging to \(stopPercent)%"
         case .needsHelper: return "Charge limit unavailable"
         case .unsupported: return "Unsupported on this Mac"
         case .error(let message): return message
@@ -328,9 +387,12 @@ final class ChargeModule: ObservableObject {
         case .charging: return "Charges until \(stopPercent)%, then pauses."
         case .holding:
             if let battery = batteryPercent, battery > stopPercent {
-                return "Charging paused. Battery is above \(stopPercent)% — no discharge; resumes below \(resumePercent)%."
+                if let message = helperMessage, !message.isEmpty { return "Charging paused. \(message)" }
+                return "Charging paused. Battery is above \(stopPercent)% — discharge unavailable; resumes below \(resumePercent)%."
             }
             return "Charging paused; resumes below \(resumePercent)%."
+        case .discharging:
+            return "On AC — discharging to \(stopPercent)%, then holds; resumes below \(resumePercent)%."
         case .needsHelper: return helperMessage ?? "Reinstall the helper to enable the charge limit."
         case .unsupported: return "This Mac exposes no supported charging keys (bfF0/CHTE/CH0B)."
         case .error(let message): return message
@@ -350,6 +412,7 @@ final class ChargeModule: ObservableObject {
         case "inactiveBattery": status = .inactiveBattery
         case "charging": status = .charging
         case "holding": status = .holding
+        case "discharging": status = .discharging
         case "needsHelper": status = .needsHelper
         case "unsupported": status = .unsupported
         case "error": status = .error(s.statusMessage ?? "")
