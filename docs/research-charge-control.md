@@ -71,3 +71,11 @@ Stamina 0.2.11 currently **always** auto-discharges above 85. That matches the u
 ## Bottom line
 
 Stamina's current logic is in line with the **more advanced** competitor behaviors: AlDente Pro's Automatic Discharge + Sailing Mode and Battery.app's discharge-first maintain. The two gaps that would most improve it are (a) making auto-discharge an explicit toggle and (b) a temporary Charge-to-100/calibration path, plus a clear warning about other charge controllers.
+
+## Chosen scope after review
+
+User decision (2026-12-28): **keep it simple, keep only the core**. Competitor extras stay research, not roadmap:
+
+- Keep: Charging on/off, **Stop at 85 / Resume below 80**, and the one-way **auto-discharge above 85% on AC** (CH0I) that makes the band real. Status: charging / holding / discharging. Discharging/holding stops at the upper bound; below 80 resumes. Disable/quit/crash restores normal charging.
+- Do **not** add now: auto-discharge toggle, Charge-to-100 top-up, calibration mode/reminder, heat protection, time/place rules, battery temperature, extra controller detection, per-rule automation.
+- No new app code for these extras; competitor research remains reference only.
