@@ -92,3 +92,37 @@ No root helper is involved in this module.
 3. The minimum system version should be raised from macOS 13 to macOS 14.0 (same as Ice). This matches the user’s decision and removes conditional code for older systems.
 4. Build a small probe first: enumerate, hide 3 items, click one from the shelf, restore, measure idle memory, and test crash/quit behaviour on this Mac (macOS 26.7.5, notch screen).
 5. Permission and GPL constraints are design requirements, not afterthoughts: the module is off by default, asks for both permissions with an explicit explanation, never auto-hides items without the user choosing them, and uses clean-room code.
+## Addendum — Ice's three sections + layout settings (for our three-tier model)
+
+Found after the first revision, relevant to the three-tier requirement.
+
+### Three sections
+
+MenuBarManager.initializeSections creates exactly three sections: visible, hidden, alwaysHidden. Each owns a control status item:
+
+- visible -> the visible Ice icon
+- hidden -> hiddenControlItem (large chevron)
+- alwaysHidden -> alwaysHiddenControlItem (small chevron)
+
+MenuBarSection.show() has a different path for each:
+
+- visible while useIceBar: iceBarPanel.show(section: .hidden) (the shelf displays the hidden section)
+- hidden: the hidden section's control / the panel shows hidden items
+- alwaysHidden: iceBarPanel.show(section: .alwaysHidden) when Ice Bar is in use
+- without Ice Bar: normal section show/hide uses control item states to reveal (visible/hidden/alwaysHidden) with showItems/hideItems.
+
+Always-hidden is separately controllable: Advanced Settings has "Enable always-hidden section" and "Always-hidden section can be shown"; ControlItem.performAction triggers the always-hidden section on Option-click (when that setting is on); there is also a toggleAlwaysHiddenSection hotkey action. The hidden control and always-hidden control are two chevrons (large/small) in the menu bar divider. This differs from the user's requested "expand button inside the shelf"; our design keeps Ice's three-section model but replaces the separate control with the shelf's MORE footer button.
+
+### Layout settings / drag
+
+- MenuBarLayoutSettingsPane.swift: header "Drag to arrange your menu bar items", a tip that Command+drag in the menu bar also works, and one LayoutBar per enabled section, stacked vertically. Each section has its own title (Visible Section / Hidden Section / Always Hidden Section).
+- MenuBarLayoutSettingsPane requires Screen Recording permission; without it, "Menu bar layout requires screen recording permissions".
+- LayoutBar shows captured item images in a horizontal bar; draggable models let the user reorder items and drag them between sections. This is the logic we adapt to a three-column board (VISIBLE / TRAY / MORE) inside our 720×560 Settings window.
+- Ice's maximum row/height is not prescribed the same way: its layout bars are horizontal strips for settings, and the Ice Bar itself is a horizontal strip with scrolling. Our adaptive 8-slot × max-4-rows grid is a Stamina-specific decision for the shelf.
+
+### Implication
+
+- Adopt the three-section naming and drag-between-sections logic; keep our own visual language.
+- Ice's always-hidden is revealed by a separate control (Option-click/hotkey), not by a button inside the Ice Bar. The user's requested MORE button in the shelf is a small, clearer adaptation: same three sections, one shelf, one footer button.
+- Clean-room implementation continues: we take the interaction model, not code.
+

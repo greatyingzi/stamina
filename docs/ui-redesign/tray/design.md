@@ -1,8 +1,8 @@
 # Stamina R5 — Tray (menu-bar organizer) — design v0.1
 
-**Status:** design proposal, 2026-12-28. No Tray code is in the app yet.
+**Status:** design proposal, 2026-12-28. **Revision 2** (same day): three-tier layout, adaptive grid for many/irregular icons, and three-column drag-and-drop settings. See §12 — it supersedes §4.3 and §6.2. No Tray code is in the app yet.
 **Decision:** add Tray as the fourth big module; raise the minimum macOS version from 13 to **14.0 Sonoma** (same floor as Ice, whose APIs this module needs). Target release: **v0.3.0** after v0.2.4.
-**Artifacts:** [research.md](research.md) · [reference-board.md](reference-board.md) · [shelf-mockup.png](shelf-mockup.png) · [settings-mockup.png](settings-mockup.png) · [directions.png](directions.png) · [shelf-mockup.html](shelf-mockup.html) · [settings-mockup.html](settings-mockup.html) · [directions.html](directions.html)
+**Artifacts:** [research.md](research.md) · [reference-board.md](reference-board.md) · [shelf-mockup.png](shelf-mockup.png) · [shelf-layouts.png](shelf-layouts.png) · [settings-tiers-mockup.png](settings-tiers-mockup.png) · [settings-mockup.png](settings-mockup.png) · [directions.png](directions.png) · [shelf-mockup.html](shelf-mockup.html) · [shelf-layouts.html](shelf-layouts.html) · [settings-tiers-mockup.html](settings-tiers-mockup.html) · [settings-mockup.html](settings-mockup.html) · [directions.html](directions.html)
 
 ---
 
@@ -189,3 +189,74 @@ Sidebar order: General, Awake, Charging, Fans, **Tray**, About. Page header: kic
 - Two hero mockups: one-click shelf + Settings Tray page; 90px thumbnail: chevron/shelf still visible.
 - One primary action per screen (chevron / Show all); one main focus; no extra module features.
 - Scores are concept-stage; final 10-item gate and 50/50 after implementation. Known gaps: icons in mockups are stand-ins; notch implemented as a black pill; actual menu bar materials differ on macOS 26; screen capture/permission visuals are simulated.
+# Revision 2 — three tiers + adaptive grid (supersedes §4.3 and §6.2)
+
+## 12.1 Three tiers (matches Ice’s section model, with a More button)
+
+The previous revision had only visible/tucked. We now use **three tiers**:
+
+| Tier | UI label | Where it appears | How to see it |
+|---|---|---|---|
+| 1 | **VISIBLE** / In menu bar | Real status item stays in the menu bar | Always |
+| 2 | **TRAY** / Tucked | In the shelf at the right under the menu bar | One click on the menu-bar ▾ chevron (or ⌃⌥⌘T) |
+| 3 | **MORE** | Not in the default shelf | Click the fixed footer **MORE ▾ N** inside the shelf; it appends tier 3 below the same grid; label becomes **LESS ▴** |
+
+- Ice calls these Visible / Hidden / Always Hidden. Ice reveals Always Hidden through a second (smaller) control chevron, Option-click and a hotkey; we adapt the same three-section model to the requested **More button inside the shelf**.
+- The menu-bar ▾ one-click still shows **all tier 2** icons (the previous “show all” promise). Tier 3 is intentionally one extra step inside the shelf.
+- Tier 3 footer is a **fixed 30 pt full-grid-width bar** at the bottom of the shelf, not a tile in the grid. It exists only when tier 3 has at least one item. Text: **MORE ▾ N** (N = tier 3 count) when collapsed; **LESS ▴** when expanded.
+- Clicking MORE appends tier 3 below the tier-2 grid (with a subtle divider); scroll to the first tier-3 item; footer stays pinned. Next shelf open starts collapsed again.
+- Chevron visibility: **any item in tier 2 or tier 3**. If tier 2 is empty but tier 3 has items, the shelf opens with TRAY · 0 and the MORE footer is visible; clicking MORE shows them. One-click promise still covers tier 2.
+- Popover Tray tab hero and count refer to tier 2 (N tucked); tier 3 count lives only in the More footer and Settings board.
+- Clicking a tier-3 icon uses the same real-menu flow: shelf closes, original item temp-shows in the menu bar, real menu opens, item re-tucks to tier 3. Auto-hide remains default ON.
+
+## 12.2 Adaptive shelf layout (many + irregular icons)
+
+The shelf is **not a single infinite horizontal strip**. It is one grid that grows from a slim bar to a 4-row card:
+
+- **Slot grid:** 8 slot units per row maximum. 44 pt pitch = 36 pt tile + 8 pt gap. Row height 44 pt. Padding 16 pt. Header 24 pt. Fixed footer 30 pt when tier 3 exists.
+- **8 slots per row is the hard max.** With icon-only tiles: up to 8 per row. With wide text items: 1–2–3 slots each, so fewer per row. This is what “a row max” means: **8 slot units, not 8 arbitrary items**.
+- **Width:** panel width = the widest row in slot units × 44 − 8 + 32 pt padding, capped at 8 slots (376 pt). One row with 4 icons can be a narrow 6-unit (or 5-unit) bar; 4 rows at 8 units is the full 376 pt card. Rows never center: the grid is left-aligned, every tile sits in its slot column, the last row is left-aligned. Header and footer align to the grid's left edge.
+- **Height:** 1 row = slim bar (~112 pt including header/padding); 2, 3, 4 rows = progressively taller card. **Max 4 rows visible.** More than 32 slot units (or tier 2 + expanded tier 3 over 32 units) = **vertical scroll inside the same 4-row card**; footer stays pinned; no fifth row grows. On clicking MORE, auto-scroll to the first tier-3 item.
+- **Header:** top-left TRAY · N tucked in mono; count = tier 2 count (or TRAY · 0). Divider optional.
+- **Irregular items (with text):**
+  - measure the captured menu-bar item's natural width;
+  - round up to whole slots, minimum 1, **maximum 3 slots** (≤ 124 pt);
+  - 1 slot = 36×36 tile; 2–3 slots = an off-white pill within the same row height (36 pt); captured image scaled to fit, never stretched; long text > 3 slots is scaled down and its full name lives in the tooltip / Settings row;
+  - still on the same fixed grid, vertically centered in the 44 pt row; no separate alignment line.
+  - Example: a Battery 85% text item is a 2-slot wide pill; 4 icon tiles + 1 wide text = 6 units, not 5 items in 5 columns.
+- **Packing order:** sequential; fill row left→right; if the next item does not fit in remaining units, start the next row. Do not reorder to bin-pack. Order is the user's order from Settings board (default: original menu bar order).
+- **Scrolling:** vertical inside grid only; horizontal scroll only if a single item somehow exceeds 3 slots (it does not). At 4 rows and no overflow, no scroll indicator. Faded top/bottom edge when scrolled. Trackpad scroll and keyboard arrow navigation.
+- **Notch / screen:** right-aligned, top = menu bar bottom + 8 pt, right = screen right − 32 pt; clamp to screen; avoid notch. Shelf width ≤ 376 pt, so it never reaches the notch on a 14 in MacBook.
+- **Tier 3 expanded:** same grid after tier 2; width = widest row across both; tier 3 footer label becomes LESS ▴. The More button is separate from the grid and never counted as an icon tile.
+- Mock: [shelf-layouts.png](shelf-layouts.png) shows 1, 2, 3, 4 rows; 6, 16, 24, 32 slot units; icon-only and wide text examples.
+
+## 12.3 Settings → Tray: three-column drag board (replaces the flat list)
+
+Mock: [settings-tiers-mockup.png](settings-tiers-mockup.png), editable [settings-tiers-mockup.html](settings-tiers-mockup.html).
+
+- Layout group: **VISIBLE | TRAY | MORE** three columns side by side; same order as the shelf; three columns fit the 720×560 Settings content width (≈300 pt each at 2× mock).
+- Column headers: label + count; one-line description: “Always in the menu bar.” / “Shown by default when the shelf opens.” / “Only after the Tray's More ▾ button.”
+- Each item is a draggable chip: captured icon tile + app/name + drag handle. Non-hideable / system items appear greyed and are not draggable (Clock, Siri, Control Center, FaceTime, Music Recognition; Ice's rule).
+- **Drag between columns = change tier.** Dragging Visible → Tray hides the real item; Tray → Visible restores it; any → MORE moves it behind the expand button. Dropping onto a column highlights that column with a volt border and shows “DROP HERE”. Dragging inside a column reorders; reading order = tray order. Apply immediately after drop; if move fails, chip snaps back and a notice names the item.
+- **Keyboard/accessibility fallback:** each chip has a context menu Move to → Visible / Tray / More and a “Reorder…” action; drag is not the only path. Focus ring on chips and drop targets.
+- Add/remove: a menu bar item that isn't currently running appears as “missing” greyed with label, not available. New items appear in VISIBLE by default and can be dragged. No automatic sorting after the user has dragged; first launch uses menu-bar order.
+- Tier 3 exists only if there is at least one chip in MORE; board always shows the MORE column (empty drop target if none).
+- Ice reference: its Menu Bar Layout settings shows one LayoutBar per section (Visible/Hidden/Always Hidden) and text “Drag to arrange your menu bar items”; its drag/drop is the logic model. Ice also supports Command-drag directly in the menu bar — we can add that as a later convenience, not v1. Ice's always-hidden section is toggled by a second control chevron / Option-click / hotkey; our More button in the shelf is the requested variant.
+
+## 12.4 Updated flow summary
+
+- Default after enabling: all items VISIBLE; no auto-tuck.
+- User drags icons to TRAY or MORE in Settings; board counts update; shelf content updates.
+- Menu-bar ▾ / ⌃⌥⌘T / Show all = tier 2 grid, 1 click.
+- If tier 3 exists, shelf footer **MORE ▾ N**; click = append tier 3, LESS ▴, auto-scroll; click again collapse.
+- Click any tile (either tier) → shelf closes → real item temp-shows → real menu → re-tuck → auto-hide.
+- Max 8 slot units/row, max 4 visible rows, overflow scrolls; wide text items count 1–3 slots; grid left-aligned.
+- Restore/quit/crash behavior, permissions, auto-hide, shortcuts and memory budget from earlier sections stand.
+
+## 12.5 New mockup links
+
+- [shelf-layouts.png](shelf-layouts.png) — 1–4 row adaptive grid, unit math, wide text item, More footer.
+- [settings-tiers-mockup.png](settings-tiers-mockup.png) — three-column drag-and-drop Settings Tray page.
+- [settings-tiers-mockup.html](settings-tiers-mockup.html) — editable source.
+- [shelf-layouts.html](shelf-layouts.html) — editable source.
+
