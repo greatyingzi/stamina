@@ -44,27 +44,32 @@ final class AppShell: ObservableObject {
 
     private var versionCheckInFlight = false
 
-    init(defaults: UserDefaults = .standard, helper: HelperClient = HelperClient()) {
-        LegacyMigration.migrateDefaultsIfNeeded(into: defaults)
-        LegacyMigration.removeLegacyLoginAgentIfNeeded()
-
+    init(defaults: UserDefaults = .standard, helper: HelperClient = HelperClient(), mirror: Bool = false) {
+        if !mirror {
+            LegacyMigration.migrateDefaultsIfNeeded(into: defaults)
+            LegacyMigration.removeLegacyLoginAgentIfNeeded()
+        }
+        UIBridge.isMirror = mirror
         self.helper = helper
         awake = AwakeModule(defaults: defaults, lidController: helper)
         charge = ChargeModule(defaults: defaults, helper: helper)
         fans = FanModule(defaults: defaults, helper: helper)
         externalDisplay = ExternalDisplayMode(defaults: defaults)
 
-        helper.addInvalidationHandler { [weak self] in
-            Task { @MainActor in
-                guard let self = self else { return }
-                self.helperVersion = nil
-                self.helperNeedsUpdate = true
+        if !mirror {
+            helper.addInvalidationHandler { [weak self] in
+                Task { @MainActor in
+                    guard let self = self else { return }
+                    self.helperVersion = nil
+                    self.helperNeedsUpdate = true
+                }
             }
+            refreshHelperVersion()
         }
-        refreshHelperVersion()
     }
 
     func refreshHelperVersion() {
+        if UIBridge.isMirror { return }
         guard !versionCheckInFlight else { return }
         versionCheckInFlight = true
         helper.version { [weak self] version in
@@ -77,6 +82,7 @@ final class AppShell: ObservableObject {
 
     /// Called when the popover or settings opens.
     func refreshAll() {
+        if UIBridge.isMirror { return }
         awake.refreshSystemState()
         charge.refreshNow()
         fans.refreshNow()
@@ -85,6 +91,7 @@ final class AppShell: ObservableObject {
 
     /// Install/update the shared root helper (one admin approval); then refresh.
     func installHelper(completion: @escaping () -> Void = {}) {
+        if UIBridge.isMirror { UIBridge.send("helper.install"); completion(); return }
         LidHelperInstaller.install { [weak self] result in
             guard let self = self else { return }
             switch result {
@@ -100,5 +107,16 @@ final class AppShell: ObservableObject {
                 completion()
             }
         }
+    }
+    // MARK: - UI-process mirror
+
+    func applyMirror(_ snapshot: UISnapshot) {
+        awake.applyMirror(snapshot.awake)
+        charge.applyMirror(snapshot.charge)
+        fans.applyMirror(snapshot.fans)
+        externalDisplay.applyMirror(snapshot.external)
+        helperVersion = snapshot.shell.helperVersion
+        helperNeedsUpdate = snapshot.shell.helperNeedsUpdate
+        helperInstallMessage = snapshot.shell.helperInstallMessage
     }
 }

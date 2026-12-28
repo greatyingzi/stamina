@@ -154,6 +154,7 @@ final class ExternalDisplayMode: ObservableObject {
         if let saved = defaults.object(forKey: Self.builtInIDKey) as? Int {
             self.builtInID = CGDirectDisplayID(saved)
         }
+        if UIBridge.isMirror { return }
 
         let center = NSWorkspace.shared.notificationCenter
         observers.append(NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
@@ -175,6 +176,7 @@ final class ExternalDisplayMode: ObservableObject {
     }
 
     func setEnabled(_ on: Bool) {
+        if UIBridge.isMirror { UIBridge.send("external.setEnabled", ["value": on]); return }
         guard on != enabled else { return }
         enabled = on
         defaults.set(on, forKey: Self.enabledKey)
@@ -370,5 +372,16 @@ final class ExternalDisplayMode: ObservableObject {
             guardian.terminate()
         }
         guardian = nil
+    }
+    // MARK: - UI-process mirror
+
+    func applyMirror(_ s: UIExternalSnapshot) {
+        enabled = s.enabled
+        supported = s.supported
+        hasExternalDisplay = s.hasExternalDisplay
+        builtInConnected = s.builtInConnected
+        externalDisplayCount = s.externalDisplayCount
+        activeDisplayCount = s.activeDisplayCount
+        lastMessage = s.lastMessage
     }
 }

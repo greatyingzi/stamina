@@ -50,15 +50,18 @@ final class FanModule: ObservableObject {
         let stored = defaults.object(forKey: Keys.targetRPM) as? Int ?? 3000
         self.targetRPM = max(1, stored)
 
-        helper.addInvalidationHandler { [weak self] in
-            Task { @MainActor in self?.handleInvalidated() }
+        if !UIBridge.isMirror {
+            helper.addInvalidationHandler { [weak self] in
+                Task { @MainActor in self?.handleInvalidated() }
+            }
+            // One-shot read at launch; the timer runs only while a Fans UI is open.
+            refreshNow()
         }
-        // One-shot read at launch; the 3s timer runs only while a Fans UI is open.
-        refreshNow()
     }
 
     /// Sources are "popover" and "settings"; polling runs only while at least one is open.
     func setUIActive(_ source: String, _ active: Bool) {
+        if UIBridge.isMirror { return }
         let wasEmpty = activeUISources.isEmpty
         if active { activeUISources.insert(source) } else { activeUISources.remove(source) }
         if activeUISources.isEmpty {
@@ -81,6 +84,7 @@ final class FanModule: ObservableObject {
     }
 
     func refreshNow() {
+        if UIBridge.isMirror { return }
         guard !setInFlight else { return }
         if !helperReady {
             guard !checkInFlight else { return }
@@ -125,12 +129,14 @@ final class FanModule: ObservableObject {
     }
 
     func setTargetRPM(_ value: Int) {
+        if UIBridge.isMirror { UIBridge.send("fans.setTargetRPM", ["value": value]); return }
         let clamped = Int(min(max(Double(value), minAllRPM), maxAllRPM))
         targetRPM = clamped
         defaults.set(clamped, forKey: Keys.targetRPM)
     }
 
     func applyAuto() {
+        if UIBridge.isMirror { UIBridge.send("fans.applyAuto"); return }
         guard helperReady, !setInFlight else { return }
         setInFlight = true
         busy = true
@@ -149,6 +155,7 @@ final class FanModule: ObservableObject {
     }
 
     func applyManualTarget() {
+        if UIBridge.isMirror { UIBridge.send("fans.applyManualTarget"); return }
         guard helperReady, !setInFlight else { return }
         let target = Int(min(max(Double(targetRPM), minAllRPM), maxAllRPM))
         setInFlight = true
@@ -200,5 +207,17 @@ final class FanModule: ObservableObject {
         if !helperReady { return helperMessage ?? "Helper update not available" }
         if fans.isEmpty { return "Reading fans…" }
         return fans.map { "Fan \($0.index + 1): \(Int($0.current)) rpm · \(($0.forced || mode == .manual) ? "Manual" : "Auto")" }.joined(separator: "  ·  ")
+    }
+    // MARK: - UI-process mirror
+
+    func applyMirror(_ s: UIFanSnapshot) {
+        fans = s.fans
+        mode = s.modeManual ? .manual : .auto
+        targetRPM = s.targetRPM
+        helperReady = s.helperReady
+        helperMessage = s.helperMessage
+        errorMessage = s.errorMessage
+        busy = s.busy
+        lastUpdated = s.lastUpdated
     }
 }

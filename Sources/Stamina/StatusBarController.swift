@@ -1,5 +1,4 @@
 import AppKit
-import SwiftUI
 import Combine
 
 @MainActor
@@ -7,7 +6,7 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
     private let shell: AppShell
     private let awake: AwakeModule
     private let statusItem: NSStatusItem
-    private let popover: NSPopover
+    private let uiLauncher: UILauncher
     private let openSettings: (SettingsSection) -> Void
     private let openAbout: () -> Void
     private let quit: () -> Void
@@ -15,21 +14,21 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
 
     init(
         shell: AppShell,
+        uiLauncher: UILauncher,
         openSettings: @escaping (SettingsSection) -> Void,
         openAbout: @escaping () -> Void,
         quit: @escaping () -> Void
     ) {
         self.shell = shell
         self.awake = shell.awake
+        self.uiLauncher = uiLauncher
         self.openSettings = openSettings
         self.openAbout = openAbout
         self.quit = quit
         self.statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        self.popover = NSPopover()
         super.init()
 
         configureButton()
-        configurePopover()
         observeModels()
         updateStatusItem(isActive: awake.isActive, remainingSeconds: awake.remainingSeconds, showCountdown: awake.showCountdownInMenuBar)
     }
@@ -44,44 +43,6 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
         button.setAccessibilityLabel("Stamina")
     }
 
-    private func configurePopover() {
-        popover.behavior = .transient
-        popover.animates = true
-        popover.delegate = self
-        popover.contentSize = NSSize(width: StaminaLayout.popoverWidth, height: StaminaLayout.popoverHeight)
-        // The SwiftUI tree is created lazily on the first open and released when the
-        // popover closes, so an idle menu-bar app does not hold the whole panel in memory.
-    }
-
-    private func ensurePopoverContent() {
-        guard popover.contentViewController == nil else { return }
-        popover.contentViewController = NSHostingController(
-            rootView: PopoverRootView(
-                shell: shell,
-                onOpenSettings: { [weak self] in self?.openSettingsFromPopover() },
-                onInstallHelper: { [weak self] in self?.shell.installHelper() },
-                onQuit: { [weak self] in self?.quit() }
-            )
-        )
-    }
-
-    func popoverDidClose(_ notification: Notification) {
-        shell.fans.setUIActive("popover", false)
-        // NSHostingController owns the SwiftUI view tree; drop it until the next open.
-        popover.contentViewController = nil
-        _ = malloc_zone_pressure_relief(nil, 0)
-        ExternalDisplayLog.write("UI event: popover closed; hosting controller released; pressure relief called")
-    }
-
-    /// Command URL helpers for diagnostics and keyboard-driven tests.
-    func showPopoverForCommand() {
-        if !popover.isShown { togglePopover() }
-    }
-
-    func closePopoverForCommand() {
-        if popover.isShown { popover.performClose(nil) }
-    }
-
     private func observeModels() {
         Publishers.CombineLatest3(awake.$isActive, awake.$remainingSeconds, awake.$showCountdownInMenuBar)
             .receive(on: RunLoop.main)
@@ -90,16 +51,6 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
             }
             .store(in: &cancellables)
 
-        shell.$selectedModule
-            .receive(on: RunLoop.main)
-            .sink { [weak self] module in
-                self?.popover.contentSize = NSSize(width: StaminaLayout.popoverWidth, height: StaminaLayout.popoverHeight)
-                self?.shell.refreshAll()
-                if self?.popover.isShown == true {
-                    self?.shell.fans.setUIActive("popover", module == .fans)
-                }
-            }
-            .store(in: &cancellables)
     }
 
     private func updateStatusItem(isActive: Bool, remainingSeconds: Int?, showCountdown: Bool) {
@@ -134,28 +85,12 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
     }
 
     private func togglePopover() {
-        if popover.isShown {
-            popover.performClose(nil)
+        guard let button = statusItem.button, let window = button.window else {
+            uiLauncher.showPopover()
             return
         }
-        shell.refreshAll()
-        ensurePopoverContent()
-        shell.fans.setUIActive("popover", shell.selectedModule == .fans)
-        guard let button = statusItem.button else { return }
-        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-        NSApp.activate(ignoringOtherApps: true)
-        popover.contentViewController?.view.window?.makeKey()
-    }
-
-    private func openSettingsFromPopover() {
-        popover.performClose(nil)
-        let section: SettingsSection
-        switch shell.selectedModule {
-        case .awake: section = .awake
-        case .charging: section = .charging
-        case .fans: section = .fans
-        }
-        openSettings(section)
+        let anchor = window.convertToScreen(button.bounds)
+        uiLauncher.togglePopover(anchor: anchor)
     }
 
     private func showContextMenu() {

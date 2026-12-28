@@ -76,9 +76,9 @@ final class AwakeModule: ObservableObject {
         self.launchAtLoginPreference = defaults.object(forKey: Keys.launchAtLoginPreference) as? Bool ?? true
         self.launchAtLogin = LoginItemManager.isEnabled
 
-        self.updateBattery()
+        if !UIBridge.isMirror { self.updateBattery() }
 
-        if let client = lidController as? HelperClient {
+        if !UIBridge.isMirror, let client = lidController as? HelperClient {
             client.addInvalidationHandler { [weak self] in
                 Task { @MainActor in
                     guard let self = self else { return }
@@ -98,6 +98,7 @@ final class AwakeModule: ObservableObject {
     // MARK: - Session
 
     func start(durationID: String? = nil) {
+        if UIBridge.isMirror { UIBridge.send("awake.start", ["durationID": durationID ?? NSNull()]); return }
         let option = DurationOption.option(for: durationID ?? defaultDurationID)
         activeDurationID = option.id
 
@@ -121,6 +122,7 @@ final class AwakeModule: ObservableObject {
     }
 
     func stop() {
+        if UIBridge.isMirror { UIBridge.send("awake.stop"); return }
         guard isActive else { return }
         isActive = false
         endDate = nil
@@ -132,6 +134,7 @@ final class AwakeModule: ObservableObject {
     }
 
     func toggle() {
+        if UIBridge.isMirror { UIBridge.send("awake.toggle"); return }
         if isActive { stop() } else { start() }
     }
 
@@ -228,6 +231,7 @@ final class AwakeModule: ObservableObject {
     }
 
     func refreshLidHelperStatus() {
+        if UIBridge.isMirror { return }
         lidController.ping { [weak self] ok in
             guard let self = self else { return }
             self.lidHelperAvailable = ok
@@ -245,6 +249,7 @@ final class AwakeModule: ObservableObject {
     }
 
     func installLidHelper() {
+        if UIBridge.isMirror { UIBridge.send("awake.installLidHelper"); return }
         guard !lidHelperInstalling else { return }
         lidHelperInstalling = true
         lidHelperMessage = nil
@@ -266,6 +271,7 @@ final class AwakeModule: ObservableObject {
     // MARK: - Settings
 
     func setAllowDisplaySleep(_ value: Bool) {
+        if UIBridge.isMirror { UIBridge.send("awake.setAllowDisplaySleep", ["value": value]); return }
         guard value != allowDisplaySleep else { return }
         allowDisplaySleep = value
         defaults.set(value, forKey: Keys.allowDisplaySleep)
@@ -275,6 +281,7 @@ final class AwakeModule: ObservableObject {
     }
 
     func setKeepAwakeWithLidClosed(_ value: Bool) {
+        if UIBridge.isMirror { UIBridge.send("awake.setKeepAwakeWithLidClosed", ["value": value]); return }
         guard value != keepAwakeWithLidClosed else { return }
         keepAwakeWithLidClosed = value
         defaults.set(value, forKey: Keys.keepAwakeWithLidClosed)
@@ -289,36 +296,42 @@ final class AwakeModule: ObservableObject {
     }
 
     func setShowCountdownInMenuBar(_ value: Bool) {
+        if UIBridge.isMirror { UIBridge.send("awake.setShowCountdownInMenuBar", ["value": value]); return }
         guard value != showCountdownInMenuBar else { return }
         showCountdownInMenuBar = value
         defaults.set(value, forKey: Keys.showCountdownInMenuBar)
     }
 
     func setAutoStartOnLaunch(_ value: Bool) {
+        if UIBridge.isMirror { UIBridge.send("awake.setAutoStartOnLaunch", ["value": value]); return }
         guard value != autoStartOnLaunch else { return }
         autoStartOnLaunch = value
         defaults.set(value, forKey: Keys.autoStartOnLaunch)
     }
 
     func setDefaultDurationID(_ id: String) {
+        if UIBridge.isMirror { UIBridge.send("awake.setDefaultDurationID", ["id": id]); return }
         let resolved = DurationOption.option(for: id).id
         defaultDurationID = resolved
         defaults.set(resolved, forKey: Keys.defaultDurationID)
     }
 
     func setStopAtLowBattery(_ value: Bool) {
+        if UIBridge.isMirror { UIBridge.send("awake.setStopAtLowBattery", ["value": value]); return }
         guard value != stopAtLowBattery else { return }
         stopAtLowBattery = value
         defaults.set(value, forKey: Keys.stopAtLowBattery)
     }
 
     func setLowBatteryThreshold(_ value: Int) {
+        if UIBridge.isMirror { UIBridge.send("awake.setLowBatteryThreshold", ["value": value]); return }
         let clamped = min(80, max(5, value))
         lowBatteryThreshold = clamped
         defaults.set(clamped, forKey: Keys.lowBatteryThreshold)
     }
 
     func setLaunchAtLogin(_ enabled: Bool) {
+        if UIBridge.isMirror { UIBridge.send("awake.setLaunchAtLogin", ["value": enabled]); return }
         launchAtLoginPreference = enabled
         defaults.set(enabled, forKey: Keys.launchAtLoginPreference)
         if enabled {
@@ -330,6 +343,7 @@ final class AwakeModule: ObservableObject {
     }
 
     func applyLaunchAtLoginDefaultIfNeeded() {
+        if UIBridge.isMirror { return }
         if launchAtLoginPreference && !LoginItemManager.isEnabled {
             setLaunchAtLogin(true)
         } else {
@@ -338,6 +352,7 @@ final class AwakeModule: ObservableObject {
     }
 
     func refreshLaunchAtLoginStatus() {
+        if UIBridge.isMirror { return }
         launchAtLogin = LoginItemManager.isEnabled
         if launchAtLogin {
             loginItemMessage = nil
@@ -345,10 +360,12 @@ final class AwakeModule: ObservableObject {
     }
 
     func openLoginItemsSettings() {
+        if UIBridge.isMirror { UIBridge.send("awake.openLoginItemsSettings"); return }
         SMAppService.openSystemSettingsLoginItems()
     }
 
     func refreshSystemState() {
+        if UIBridge.isMirror { return }
         refreshLaunchAtLoginStatus()
         refreshLidHelperStatus()
         updateBattery()
@@ -397,5 +414,29 @@ final class AwakeModule: ObservableObject {
             )
         }
         return nil
+    }
+    // MARK: - UI-process mirror
+
+    func applyMirror(_ s: UIAwakeSnapshot) {
+        isActive = s.isActive
+        endDate = s.endDate
+        activeDurationID = s.activeDurationID
+        remainingSeconds = s.remainingSeconds
+        batteryPercent = s.batteryPercent
+        isCharging = s.isCharging
+        isOnBattery = s.isOnBattery
+        allowDisplaySleep = s.allowDisplaySleep
+        showCountdownInMenuBar = s.showCountdownInMenuBar
+        autoStartOnLaunch = s.autoStartOnLaunch
+        defaultDurationID = s.defaultDurationID
+        stopAtLowBattery = s.stopAtLowBattery
+        lowBatteryThreshold = s.lowBatteryThreshold
+        keepAwakeWithLidClosed = s.keepAwakeWithLidClosed
+        launchAtLogin = s.launchAtLogin
+        loginItemMessage = s.loginItemMessage
+        lidLeaseActive = s.lidLeaseActive
+        lidHelperAvailable = s.lidHelperAvailable
+        lidHelperInstalling = s.lidHelperInstalling
+        lidHelperMessage = s.lidHelperMessage
     }
 }

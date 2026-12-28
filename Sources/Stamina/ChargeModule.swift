@@ -59,12 +59,13 @@ final class ChargeModule: ObservableObject {
         let rawResume = defaults.object(forKey: Keys.resumePercent) as? Int ?? (stop - 5)
         self.resumePercent = min(stop - 5, max(40, rawResume))
 
-        helper.addInvalidationHandler { [weak self] in
-            Task { @MainActor in self?.handleInvalidated() }
+        if !UIBridge.isMirror {
+            helper.addInvalidationHandler { [weak self] in
+                Task { @MainActor in self?.handleInvalidated() }
+            }
+            startTimer()
+            refreshNow()
         }
-
-        startTimer()
-        refreshNow()
     }
 
     private func startTimer() {
@@ -79,6 +80,7 @@ final class ChargeModule: ObservableObject {
 
     /// Called when the popover/settings opens and by the 60s low-frequency timer.
     func refreshNow() {
+        if UIBridge.isMirror { return }
         updateBattery()
         updateAlDente()
 
@@ -252,6 +254,7 @@ final class ChargeModule: ObservableObject {
     // MARK: - Settings
 
     func setEnabled(_ value: Bool) {
+        if UIBridge.isMirror { UIBridge.send("charge.setEnabled", ["value": value]); return }
         guard value != enabled else { return }
         enabled = value
         defaults.set(value, forKey: Keys.enabled)
@@ -270,6 +273,7 @@ final class ChargeModule: ObservableObject {
     }
 
     func setStopPercent(_ value: Int) {
+        if UIBridge.isMirror { UIBridge.send("charge.setStopPercent", ["value": value]); return }
         let clamped = min(95, max(50, value))
         stopPercent = clamped
         defaults.set(clamped, forKey: Keys.stopPercent)
@@ -282,6 +286,7 @@ final class ChargeModule: ObservableObject {
     }
 
     func setResumePercent(_ value: Int) {
+        if UIBridge.isMirror { UIBridge.send("charge.setResumePercent", ["value": value]); return }
         let clamped = min(stopPercent - 5, max(40, value))
         resumePercent = clamped
         defaults.set(clamped, forKey: Keys.resumePercent)
@@ -313,5 +318,31 @@ final class ChargeModule: ObservableObject {
         case .unsupported: return "This Mac exposes no supported charging keys (bfF0/CHTE/CH0B)."
         case .error(let message): return message
         }
+    }
+    // MARK: - UI-process mirror
+
+    func applyMirror(_ s: UIChargeSnapshot) {
+        enabled = s.enabled
+        stopPercent = s.stopPercent
+        resumePercent = s.resumePercent
+        batteryPercent = s.batteryPercent
+        isOnBattery = s.isOnBattery
+        isCharging = s.isCharging
+        switch s.statusKind {
+        case "starting": status = .starting
+        case "inactiveBattery": status = .inactiveBattery
+        case "charging": status = .charging
+        case "holding": status = .holding
+        case "needsHelper": status = .needsHelper
+        case "unsupported": status = .unsupported
+        case "error": status = .error(s.statusMessage ?? "")
+        default: status = .off
+        }
+        helperReady = s.helperReady
+        helperVersion = s.helperVersion
+        helperMessage = s.helperMessage
+        leaseActive = s.leaseActive
+        alDenteRunning = s.alDenteRunning
+        lastTransition = s.lastTransition
     }
 }

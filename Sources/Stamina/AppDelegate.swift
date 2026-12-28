@@ -4,15 +4,16 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var shell: AppShell!
     private var statusController: StatusBarController!
-    private var settingsWindow: SettingsWindowController!
+    private var uiLauncher: UILauncher!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         shell = AppShell()
-        settingsWindow = SettingsWindowController(shell: shell)
+        uiLauncher = UILauncher(shell: shell)
         statusController = StatusBarController(
             shell: shell,
-            openSettings: { [weak self] section in self?.settingsWindow.show(section: section) },
-            openAbout: { [weak self] in self?.settingsWindow.show(section: .about) },
+            uiLauncher: uiLauncher,
+            openSettings: { [weak self] section in self?.uiLauncher.showSettings(section) },
+            openAbout: { [weak self] in self?.uiLauncher.showSettings(.about) },
             quit: { SystemActions.quit() }
         )
 
@@ -35,6 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        uiLauncher.shutdown()
         shell.externalDisplay.shutdown()
         shell.awake.stop()
     }
@@ -69,7 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "start": shell.awake.start(durationID: value("duration"))
         case "stop": shell.awake.stop()
         case "toggle": shell.awake.toggle()
-        case "settings": settingsWindow.show(section: settingsSection(for: value("tab")))
+        case "settings": uiLauncher.showSettings(settingsSection(for: value("tab")))
         case "display": if let raw = value("value") { shell.awake.setAllowDisplaySleep(raw == "on" || raw == "true") }
         case "external": if let raw = value("value") { shell.externalDisplay.setEnabled(raw == "on" || raw == "true") }
         case "lid": if let raw = value("value") { shell.awake.setKeepAwakeWithLidClosed(raw == "on" || raw == "true") }
@@ -83,9 +85,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         case "module":
             if let raw = value("value"), let module = ModuleID(rawValue: raw) { shell.selectedModule = module }
-        case "close-settings": settingsWindow.close()
-        case "popover": statusController.showPopoverForCommand()
-        case "close-popover": statusController.closePopoverForCommand()
+        case "close-settings": uiLauncher.closeSettings()
+        case "popover": uiLauncher.showPopover()
+        case "close-popover": uiLauncher.closePopover()
         case "install-helper": shell.installHelper()
         case "refresh": shell.refreshAll()
         case "quit": SystemActions.quit()
@@ -102,7 +104,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "start": shell.awake.start(durationID: argument)
         case "stop": shell.awake.stop()
         case "toggle": shell.awake.toggle()
-        case "settings": settingsWindow.show(section: settingsSection(for: argument))
+        case "settings": uiLauncher.showSettings(settingsSection(for: argument))
         case "display": if let argument = argument { shell.awake.setAllowDisplaySleep(argument == "on" || argument == "true") }
         case "external": if let argument = argument { shell.externalDisplay.setEnabled(argument == "on" || argument == "true") }
         case "lid": if let argument = argument { shell.awake.setKeepAwakeWithLidClosed(argument == "on" || argument == "true") }
@@ -116,9 +118,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         case "module":
             if let argument = argument, let module = ModuleID(rawValue: argument) { shell.selectedModule = module }
-        case "close-settings": settingsWindow.close()
-        case "popover": statusController.showPopoverForCommand()
-        case "close-popover": statusController.closePopoverForCommand()
+        case "close-settings": uiLauncher.closeSettings()
+        case "popover": uiLauncher.showPopover()
+        case "close-popover": uiLauncher.closePopover()
         case "install-helper": shell.installHelper()
         case "refresh": shell.refreshAll()
         case "quit": SystemActions.quit()
