@@ -122,7 +122,7 @@ brew install --cask stamina
 3. If Gatekeeper complains (ad-hoc signed, not notarised): xattr -dr com.apple.quarantine /Applications/Stamina.app
 4. Open Stamina (menu bar only, no Dock icon).
 5. Settings → General → Install helper… (one administrator password). This installs/updates the helper (wire version 3) and removes the old Decaf helper/daemon if present.
-6. Turn off AlDente's charge limit (or quit AlDente) if you use the Charging module.
+6. Turn off AlDente's / BatFi's charge limit (or quit them), Optimized Battery Charging and any macOS 26.4+ native charge limit if you use the Charging module.
 
 ### Build from source
 
@@ -191,6 +191,7 @@ rm -rf /Applications/Stamina.app
 - [R4 unified framework](docs/design-r4-unified-app.md)
 - [R5 Tray module](docs/ui-redesign/tray/design.md) · [open-source research](docs/ui-redesign/tray/research.md)
 - [R3 charge limit](docs/design-r3-charge-limit.md)
+- [Competitor battery-control research — AlDente, BatFi, Battery.app, macOS native](docs/research-charge-control.md)
 - [R1/R2 design history](docs/design-v0.1.md) and [R2 changes](docs/design-r2.md)
 - [Architecture v0.1 history](docs/architecture-v0.1.md)
 - [R1 visual mockup (HTML)](docs/ui-mockup.html)
