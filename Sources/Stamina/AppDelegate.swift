@@ -83,6 +83,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         case "module":
             if let raw = value("value"), let module = ModuleID(rawValue: raw) { shell.selectedModule = module }
+        case "close-settings": settingsWindow.close()
+        case "popover": statusController.showPopoverForCommand()
+        case "close-popover": statusController.closePopoverForCommand()
         case "install-helper": shell.installHelper()
         case "refresh": shell.refreshAll()
         case "quit": SystemActions.quit()
@@ -113,6 +116,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         case "module":
             if let argument = argument, let module = ModuleID(rawValue: argument) { shell.selectedModule = module }
+        case "close-settings": settingsWindow.close()
+        case "popover": statusController.showPopoverForCommand()
+        case "close-popover": statusController.closePopoverForCommand()
         case "install-helper": shell.installHelper()
         case "refresh": shell.refreshAll()
         case "quit": SystemActions.quit()

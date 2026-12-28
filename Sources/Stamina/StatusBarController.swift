@@ -47,6 +47,7 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
     private func configurePopover() {
         popover.behavior = .transient
         popover.animates = true
+        popover.delegate = self
         popover.contentSize = NSSize(width: StaminaLayout.popoverWidth, height: StaminaLayout.popoverHeight)
         // The SwiftUI tree is created lazily on the first open and released when the
         // popover closes, so an idle menu-bar app does not hold the whole panel in memory.
@@ -68,6 +69,17 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
         shell.fans.setUIActive("popover", false)
         // NSHostingController owns the SwiftUI view tree; drop it until the next open.
         popover.contentViewController = nil
+        _ = malloc_zone_pressure_relief(nil, 0)
+        ExternalDisplayLog.write("UI event: popover closed; hosting controller released; pressure relief called")
+    }
+
+    /// Command URL helpers for diagnostics and keyboard-driven tests.
+    func showPopoverForCommand() {
+        if !popover.isShown { togglePopover() }
+    }
+
+    func closePopoverForCommand() {
+        if popover.isShown { popover.performClose(nil) }
     }
 
     private func observeModels() {

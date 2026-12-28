@@ -69,7 +69,7 @@ final class ChargeModule: ObservableObject {
 
     private func startTimer() {
         timer?.invalidate()
-        let t = Timer(timeInterval: 30.0, repeats: true) { [weak self] _ in
+        let t = Timer(timeInterval: 60.0, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.refreshNow() }
         }
         t.tolerance = 1.0
@@ -77,7 +77,7 @@ final class ChargeModule: ObservableObject {
         timer = t
     }
 
-    /// Called when the popover/settings opens and by the 30s timer.
+    /// Called when the popover/settings opens and by the 60s low-frequency timer.
     func refreshNow() {
         updateBattery()
         updateAlDente()

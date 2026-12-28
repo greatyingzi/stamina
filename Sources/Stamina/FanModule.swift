@@ -72,7 +72,7 @@ final class FanModule: ObservableObject {
 
     private func startTimer() {
         timer?.invalidate()
-        let t = Timer(timeInterval: 3.0, repeats: true) { [weak self] _ in
+        let t = Timer(timeInterval: 5.0, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.refreshNow() }
         }
         t.tolerance = 0.5

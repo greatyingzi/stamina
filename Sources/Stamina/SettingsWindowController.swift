@@ -51,10 +51,23 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         shell.fans.setUIActive("settings", active)
     }
 
+    /// Explicit close path for the command URL / diagnostics.
+    func close() {
+        window?.close()
+    }
+
     func windowWillClose(_ notification: Notification) {
         shell.fans.setUIActive("settings", false)
         cancellables.removeAll()
-        // NSHostingView + the whole settings tree are dropped when the window closes.
+        let closing = (notification.object as? NSWindow) ?? window
         window = nil
+        // Release the window's hosting hierarchy and its AppKit backing layers now, not at
+        // the next app launch. SwiftUI/AttributeGraph keep some process-wide caches, so also
+        // ask malloc to return free heap pages to the OS.
+        closing?.delegate = nil
+        closing?.contentView = nil
+        closing?.orderOut(nil)
+        _ = malloc_zone_pressure_relief(nil, 0)
+        ExternalDisplayLog.write("UI event: settings window closed; window=\(closing != nil ? 1 : 0); pressure relief called")
     }
 }

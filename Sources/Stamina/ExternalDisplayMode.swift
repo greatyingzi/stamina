@@ -204,10 +204,13 @@ final class ExternalDisplayMode: ObservableObject {
     private func updateTimer() {
         let shouldRun = enabled || (builtInID != nil && !builtInConnected)
         if shouldRun && timer == nil {
-            let t = Timer(timeInterval: 2.0, repeats: true) { [weak self] _ in
+            // Event-driven first: screen-config and sleep/wake notifications normally tell us
+            // everything. The timer is only a slow fallback while enabled or while we own a
+            // disconnected built-in panel (previously 2 s, which was unnecessary).
+            let t = Timer(timeInterval: 30.0, repeats: true) { [weak self] _ in
                 Task { @MainActor in self?.reconcile(reason: "timer") }
             }
-            t.tolerance = 0.35
+            t.tolerance = 5.0
             RunLoop.main.add(t, forMode: .common)
             timer = t
         } else if !shouldRun && timer != nil {
