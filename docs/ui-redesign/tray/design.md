@@ -1,6 +1,6 @@
 # Stamina R5 — Tray (menu-bar organizer) — design v0.1
 
-**Status:** design proposal, 2026-12-28. **Revision 2** (same day): three-tier layout, adaptive grid for many/irregular icons, and three-column drag-and-drop settings. See §12 — it supersedes §4.3 and §6.2. No Tray code is in the app yet.
+**Status:** design proposal, 2026-12-28. **Revision 3** (same day): the company-Mac screenshot shows real status items are variable-width native captures, not square icons. 46 pt slot pitch, native captures, no white tiles, shelf surface matches the menu bar. See §13 — it supersedes the tile/slot numbers in §12.2 and §4.3. **Revision 2** added the three tiers and drag-and-drop settings (see §12; supersedes §4.3 and §6.2). No Tray code is in the app yet.
 **Decision:** add Tray as the fourth big module; raise the minimum macOS version from 13 to **14.0 Sonoma** (same floor as Ice, whose APIs this module needs). Target release: **v0.3.0** after v0.2.4.
 **Artifacts:** [research.md](research.md) · [reference-board.md](reference-board.md) · [shelf-mockup.png](shelf-mockup.png) · [shelf-layouts.png](shelf-layouts.png) · [settings-tiers-mockup.png](settings-tiers-mockup.png) · [settings-mockup.png](settings-mockup.png) · [directions.png](directions.png) · [shelf-mockup.html](shelf-mockup.html) · [shelf-layouts.html](shelf-layouts.html) · [settings-tiers-mockup.html](settings-tiers-mockup.html) · [settings-mockup.html](settings-mockup.html) · [directions.html](directions.html)
 
@@ -259,4 +259,55 @@ Mock: [settings-tiers-mockup.png](settings-tiers-mockup.png), editable [settings
 - [settings-tiers-mockup.png](settings-tiers-mockup.png) — three-column drag-and-drop Settings Tray page.
 - [settings-tiers-mockup.html](settings-tiers-mockup.html) — editable source.
 - [shelf-layouts.html](shelf-layouts.html) — editable source.
+
+# Revision 3 — real status-bar items are variable-width native captures (supersedes §12.2 tile/slot numbers and §4.3 surface)
+
+## 13.1 Evidence — company Mac, 2026-12-28
+
+User supplied a manual screenshot of the company Mac menu bar (M2, macOS 15.6.1; not copied into the repo). Window-server enumeration on that Mac lists 12 third-party menu-bar windows, all 24 pt tall, widths from 32 to 108 pt:
+
+| Item | Width (pt) | What it actually is |
+|---|---:|---|
+| Stamina | 51 | S mark + ∞ text |
+| ChatGPT | 38 | swirl icon |
+| SparkWatch | 108 | yellow dot + green play triangle + “19/s” + “≈136W” (colored text, wide) |
+| DSH Go Mac | 38 | waveform bars + “21s” |
+| FlClash | 82 | icon + two-line “0 B/s / 985 B/s” stat |
+| RustDesk | 34 | circular arrows |
+| UU远程 | 35 | folded-paper icon |
+| LM Studio | 38 | rounded window icon |
+| Tailscale | 38 | dot-grid icon |
+| Lark Helper | 49 | bird icon + badge “3” |
+| uTools | 32 | compact icon |
+| TextInputMenuAgent | 44 | keyboard + text (输入法) |
+
+Control Center/system items follow at 42/38/32/34/159 pt (non-hideable set).
+
+Conclusion: the earlier uniform 36×36 white tile grid is wrong for this product. It would stretch, recolor or lose: the two-line FlClash stats, the yellow/green SparkWatch text, the Lark badge, the DSH waveform+text, and the S+∞ combination.
+
+## 13.2 New layout: native captures on a fixed slot grid
+
+- **Each tile is a native capture** of the real menu-bar item: keep its natural width, height, colors, multi-line text, badge and waveform. No white card, no background tile, no recolor, no stretch.
+- **Slot grid:** 46 pt pitch, 8 slot units per row maximum, row height 44 pt. Each item takes the smallest whole span that holds its native width: 1 slot ≤ 40 pt, 2 slots ≤ 86 pt, 3 slots ≤ 132 pt; maximum 3 slots. The capture is centered in its span; the row starts at slot 0; last row left-aligned.
+- **Real sample math:** 51→2, 38→1, 108→3, 38→1, 82→2, 34→1, 35→1, 38→1, 38→1, 49→2, 32→1, 44→2 = **18 units**. That is **3 rows (8 + 8 + 2)** at max 8 units per row — not a 1-row strip and not 12 equal columns.
+- **Width:** panel width = widest row × 46 + 32 pt padding, capped at 8 units → 400 pt max. One row = slim bar; 2–4 rows = card; no per-row centering.
+- **Height / overflow:** row 44 pt; header 24; footer 30 when tier 3 exists; **max 4 visible rows (32 units)**. More than 32 units scrolls vertically inside the card; footer pinned.
+- **Shelf surface matches the menu-bar appearance:** dark menu bar → dark translucent shelf (white captures read correctly); light menu bar → light translucent shelf (dark captures read correctly). Optionally sample the average menu-bar tint like Ice’s IceBarColorManager. This is the default; no user-facing appearance editor in v1. The old fixed ink surface + white tiles is gone.
+- **Header / footer:** TRAY · N tucked top-left in mono, contrast color picked for the shelf surface; full-grid-width MORE ▾ N footer (single toggle, all tier 3 at once; see §12.1). 
+- **Hit areas:** capture width + 8 pt horizontal padding, row height 44 pt; minimum 34 pt; whole item is a click target; tooltip shows app name + full item text.
+- **Tiers unchanged:** tier 2 fills first; MORE one click appends **all** tier 3 at once; no partial/paging; tier 3 uses the same grid.
+- Mock: [shelf-layouts.png](shelf-layouts.png) now shows the real company Mac shapes/2-line stats/wide items and the 18-unit → 3-row sample.
+
+## 13.3 What changed in the mockups
+
+- shelf-layouts.png/html: rebuilt from faux square glyph tiles to native-width captures: S ∞, swirl, SparkWatch (yellow dot + green play + 19/s ≈136W), DSH (waveform + 21s), FlClash two-line 0 B/s / 985 B/s, RustDesk, UU远程, LM Studio, Tailscale, Lark + 3, uTools, TextInput. The 1/2/3/4-row cards show actual unit math (8, 16, 18, 32 units).
+- settings-tiers-mockup stays a three-column drag board; chips use app names + small icons (Settings is a manager, not the shelf).
+- shelf-mockup.png is the placement/one-click hero concept; its white tiles are superseded by this revision.
+- The user screenshot itself is not copied into the repo.
+
+## 13.4 Rules unchanged
+
+- 8 slot units max per row; max 4 rows; overflow scroll; wide text items count by native width (1–3 slots); rows left-aligned; capture centered in span.
+- MORE is a two-state toggle: one click reveals all tier 3; LESS collapses all.
+- Tier semantics, drag-and-drop board, permissions, auto-hide, restore, min macOS 14, resource budget from earlier sections stand.
 

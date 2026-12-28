@@ -126,3 +126,18 @@ Always-hidden is separately controllable: Advanced Settings has "Enable always-h
 - Ice's always-hidden is revealed by a separate control (Option-click/hotkey), not by a button inside the Ice Bar. The user's requested MORE button in the shelf is a small, clearer adaptation: same three sections, one shelf, one footer button.
 - Clean-room implementation continues: we take the interaction model, not code.
 
+## Addendum — company Mac real-world sample (Revision 3)
+
+The company Mac (Apple M2, macOS 15.6.1) menu bar was captured by the user on 2026-12-28 and the status-item windows were enumerated via WindowServer. Twelve third-party items were measured, all 24 pt high, widths 32–108 pt:
+
+Stamina 51 (S + ∞), ChatGPT 38, SparkWatch 108 (yellow dot + green play + 19/s ≈136W), DSH Go Mac 38 (waveform + 21s), FlClash 82 (two-line 0 B/s / 985 B/s), RustDesk 34, UU远程 35, LM Studio 38, Tailscale 38, Lark Helper 49 (bird + badge 3), uTools 32, TextInputMenuAgent 44 (keyboard + 输入法).
+
+With a 46 pt slot pitch this is 2+1+3+1+2+1+1+1+1+2+1+2 = 18 slot units → 3 rows at max 8 per row.
+
+### Implication
+
+- Uniform 36×36 icon tiles are wrong: they lose the two-line stats, colored text, badges, waveforms and the S + ∞ combination. Use native captures (natural width, colors, multi-line text), no tile background, no recolor, no stretch.
+- Slot pitch 46 pt, item spans 1–3 slots (≤40 / ≤86 / ≤132 pt), max 8 units/row, max 4 rows, overflow scroll.
+- Shelf surface must match the menu bar appearance (dark bar → dark shelf, light bar → light shelf), otherwise captured white/black icons lose contrast. Ice has IceBarColorManager to sample average menu-bar color — same idea, simpler first version can follow system appearance / menu bar tint.
+- This is Stamina-specific; Ice's Ice Bar shows captured images on a tinted bar and does not impose a square grid.
+
