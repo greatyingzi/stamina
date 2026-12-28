@@ -310,10 +310,12 @@ struct GeneralSettingsPage: View {
 struct AwakeSettingsPage: View {
     @ObservedObject var shell: AppShell
     @ObservedObject var model: AwakeModule
+    @ObservedObject var externalDisplay: ExternalDisplayMode
 
     init(shell: AppShell) {
         self.shell = shell
         self.model = shell.awake
+        self.externalDisplay = shell.externalDisplay
     }
 
     private var batterySummary: String? {
@@ -363,8 +365,19 @@ struct AwakeSettingsPage: View {
                 if model.lidHelperAvailable == false {
                     StaminaNotice(text: model.lidHelperMessage ?? "Lid helper is not running.")
                 }
+                StaminaToggleRow(
+                    icon: "display",
+                    title: "External display only",
+                    detail: externalDisplay.detailText,
+                    label: "External display only",
+                    isOn: Binding(get: { externalDisplay.enabled }, set: { externalDisplay.setEnabled($0) })
+                )
+                if !externalDisplay.supported {
+                    StaminaNotice(text: "External display only needs the private SkyLight display API, which is not available on this macOS.")
+                }
+                StaminaBulletRow(text: "External display only uses the private SkyLight display API. The lid stays open; the built-in display leaves the desktop while an external display is connected.")
                 StaminaBulletRow(text: "Stamina blocks idle system sleep only. Display sleep, screen saver and lock screen follow macOS. Turn display sleep off for classic Caffeine behavior.")
-                StaminaBulletRow(text: "Stamina never forces the display off or on, and never locks the screen.")
+                StaminaBulletRow(text: "Outside External display only, Stamina never forces the display off or on, and never locks the screen.")
             }
 
             SettingsGroup("Battery") {

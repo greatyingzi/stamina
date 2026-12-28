@@ -35,6 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        shell.externalDisplay.shutdown()
         shell.awake.stop()
     }
 
@@ -70,6 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "toggle": shell.awake.toggle()
         case "settings": settingsWindow.show(section: settingsSection(for: value("tab")))
         case "display": if let raw = value("value") { shell.awake.setAllowDisplaySleep(raw == "on" || raw == "true") }
+        case "external": if let raw = value("value") { shell.externalDisplay.setEnabled(raw == "on" || raw == "true") }
         case "lid": if let raw = value("value") { shell.awake.setKeepAwakeWithLidClosed(raw == "on" || raw == "true") }
         case "charge": if let raw = value("value") { shell.charge.setEnabled(raw == "on" || raw == "true") }
         case "charge-stop": if let raw = value("value"), let v = Int(raw) { shell.charge.setStopPercent(v) }
@@ -99,6 +101,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "toggle": shell.awake.toggle()
         case "settings": settingsWindow.show(section: settingsSection(for: argument))
         case "display": if let argument = argument { shell.awake.setAllowDisplaySleep(argument == "on" || argument == "true") }
+        case "external": if let argument = argument { shell.externalDisplay.setEnabled(argument == "on" || argument == "true") }
         case "lid": if let argument = argument { shell.awake.setKeepAwakeWithLidClosed(argument == "on" || argument == "true") }
         case "charge": if let argument = argument { shell.charge.setEnabled(argument == "on" || argument == "true") }
         case "charge-stop": if let argument = argument, let v = Int(argument) { shell.charge.setStopPercent(v) }

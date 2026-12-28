@@ -33,6 +33,7 @@ final class AppShell: ObservableObject {
     let awake: AwakeModule
     let charge: ChargeModule
     let fans: FanModule
+    let externalDisplay: ExternalDisplayMode
     let modules: [ModuleID] = [.awake, .charging, .fans]
 
     @Published var selectedModule: ModuleID = .awake
@@ -51,6 +52,7 @@ final class AppShell: ObservableObject {
         awake = AwakeModule(defaults: defaults, lidController: helper)
         charge = ChargeModule(defaults: defaults, helper: helper)
         fans = FanModule(defaults: defaults, helper: helper)
+        externalDisplay = ExternalDisplayMode(defaults: defaults)
 
         helper.addInvalidationHandler { [weak self] in
             Task { @MainActor in

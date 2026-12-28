@@ -5,6 +5,12 @@ import ServiceManagement
 
 let arguments = CommandLine.arguments
 
+if let index = arguments.firstIndex(of: "--external-guardian"), index + 2 < arguments.count,
+   let parent = Int32(arguments[index + 1]), let display = UInt32(arguments[index + 2]) {
+    ExternalDisplayGuardian.run(parentPID: parent, displayID: display)
+    exit(0)
+}
+
 if arguments.contains("--version") {
     print("Stamina \(StaminaVersion.current)")
     exit(0)
@@ -23,7 +29,7 @@ if let index = arguments.firstIndex(of: "--command"), index + 1 < arguments.coun
             components.queryItems = [URLQueryItem(name: "duration", value: argument)]
         case "settings":
             components.queryItems = [URLQueryItem(name: "tab", value: argument)]
-        case "display", "lid":
+        case "display", "lid", "external":
             components.queryItems = [URLQueryItem(name: "value", value: argument)]
         default:
             break
