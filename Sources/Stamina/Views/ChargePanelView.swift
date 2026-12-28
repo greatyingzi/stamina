@@ -4,6 +4,7 @@ import SwiftUI
 struct ChargePanelView: View {
     @ObservedObject var model: ChargeModule
     var onInstallHelper: () -> Void
+    var helperNeedsUpdate: Bool = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -20,11 +21,13 @@ struct ChargePanelView: View {
                 StaminaNotice(text: "AlDente is running — turn off its charge limit or quit it. Only one app should control charging.")
             }
             if !model.helperReady {
-                StaminaNotice(
-                    text: model.helperMessage ?? "Helper update needed",
-                    actionTitle: "Install helper…",
-                    action: onInstallHelper
-                )
+                if !helperNeedsUpdate {
+                    StaminaNotice(
+                        text: model.helperMessage ?? "Helper update needed",
+                        actionTitle: "Install helper…",
+                        action: onInstallHelper
+                    )
+                }
             } else if let message = model.helperMessage, !message.isEmpty {
                 StaminaNotice(text: message, tint: .staminaError)
             }

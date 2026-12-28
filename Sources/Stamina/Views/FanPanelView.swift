@@ -4,6 +4,7 @@ import SwiftUI
 struct FanPanelView: View {
     @ObservedObject var model: FanModule
     var onInstallHelper: () -> Void
+    var helperNeedsUpdate: Bool = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -15,11 +16,13 @@ struct FanPanelView: View {
             FanModeRow(model: model)
             FanTargetCard(model: model)
             if !model.helperReady {
-                StaminaNotice(
-                    text: model.helperMessage ?? "Helper update needed",
-                    actionTitle: "Install helper…",
-                    action: onInstallHelper
-                )
+                if !helperNeedsUpdate {
+                    StaminaNotice(
+                        text: model.helperMessage ?? "Helper update needed",
+                        actionTitle: "Install helper…",
+                        action: onInstallHelper
+                    )
+                }
             } else if let error = model.errorMessage, !error.isEmpty {
                 StaminaNotice(text: error, tint: .staminaError)
             }

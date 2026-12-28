@@ -4,9 +4,15 @@ import AppKit
 
 /// Preview-only helper: current protocol (wire 3), no XPC, deterministic data.
 final class PreviewHelperClient: HelperClient {
+    private let reportedVersion: Int?
     private let fanJSON: String = "[{\"index\":0,\"current\":1200,\"min\":1200,\"max\":5779,\"target\":0,\"forced\":false},{\"index\":1,\"current\":1200,\"min\":1200,\"max\":6241,\"target\":0,\"forced\":false}]"
 
-    override func version(completion: @escaping (Int?) -> Void) { completion(3) }
+    init(reportedVersion: Int? = 4) {
+        self.reportedVersion = reportedVersion
+        super.init()
+    }
+
+    override func version(completion: @escaping (Int?) -> Void) { completion(reportedVersion) }
     override func ping(completion: @escaping (Bool) -> Void) { completion(true) }
     override func acquire(completion: @escaping (Bool) -> Void) { completion(true) }
     override func release(completion: @escaping (Bool) -> Void) { completion(true) }
@@ -50,6 +56,17 @@ enum PreviewRenderer {
         shell.fans.refreshNow()
         RunLoop.main.run(until: Date().addingTimeInterval(0.3))
         render(PopoverRootView(shell: shell, onOpenSettings: {}, onInstallHelper: {}, onQuit: {}), size: popoverSize, name: "popover-fans.png", directory: outputDirectory)
+
+        // Helper missing/old: the footer owns the install action on every tab, so a
+        // per-tab notice cannot change the height and squeeze the footer.
+        let missingShell = AppShell(defaults: defaults, helper: PreviewHelperClient(reportedVersion: nil))
+        missingShell.refreshAll()
+        missingShell.selectedModule = .charging
+        missingShell.charge.refreshNow()
+        render(PopoverRootView(shell: missingShell, onOpenSettings: {}, onInstallHelper: {}, onQuit: {}), size: popoverSize, name: "popover-charging-helper-missing.png", directory: outputDirectory)
+        missingShell.selectedModule = .fans
+        missingShell.fans.refreshNow()
+        render(PopoverRootView(shell: missingShell, onOpenSettings: {}, onInstallHelper: {}, onQuit: {}), size: popoverSize, name: "popover-fans-helper-missing.png", directory: outputDirectory)
 
         shell.selectedSettingsSection = .general
         render(SettingsView(shell: shell, height: 920).environment(\.staminaSettingsScrollEnabled, false), size: settingsSize, name: "settings-general.png", directory: outputDirectory)

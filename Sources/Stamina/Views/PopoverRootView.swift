@@ -86,9 +86,9 @@ struct PopoverRootView: View {
         case .awake:
             AwakePanelView(model: shell.awake)
         case .charging:
-            ChargePanelView(model: shell.charge, onInstallHelper: onInstallHelper)
+            ChargePanelView(model: shell.charge, onInstallHelper: onInstallHelper, helperNeedsUpdate: shell.helperNeedsUpdate)
         case .fans:
-            FanPanelView(model: shell.fans, onInstallHelper: onInstallHelper)
+            FanPanelView(model: shell.fans, onInstallHelper: onInstallHelper, helperNeedsUpdate: shell.helperNeedsUpdate)
         }
     }
 
@@ -103,9 +103,16 @@ struct PopoverRootView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Spacer(minLength: 4)
+            if shell.helperNeedsUpdate {
+                Button("Install helper") { onInstallHelper() }
+                    .buttonStyle(StaminaGhostButtonStyle())
+                    .font(StaminaFonts.small)
+                    .fixedSize()
+            }
             Button("Quit") { onQuit() }
                 .buttonStyle(StaminaGhostButtonStyle())
                 .font(StaminaFonts.small)
+                .fixedSize()
         }
         .frame(height: 18)
     }
@@ -117,8 +124,10 @@ struct PopoverRootView: View {
     }
 
     private var helperFooterText: String {
-        if shell.helperNeedsUpdate { return "Helper needs update — install/update the helper." }
+        if shell.helperNeedsUpdate {
+            return shell.helperVersion == nil ? "Helper not installed" : "Helper update needed"
+        }
         if let version = shell.helperVersion { return "Helper v\(version) · running" }
-        return "Helper not installed."
+        return "Helper not installed"
     }
 }
