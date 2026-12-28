@@ -1,0 +1,57 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box} html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#f4f6f4;color:#0f1f18;font-family:"SF Pro Display","Helvetica Neue",-apple-system,sans-serif}
+.top{padding:40px 62px 12px;display:flex;align-items:center;justify-content:space-between}.top h1{margin:0;font-size:44px;letter-spacing:-.035em}.top span{font-family:ui-monospace,Menlo;font-size:15px;letter-spacing:.14em;color:#337c28;font-weight:700}
+.lead{font-size:21px;color:#4f6258;padding:0 62px 24px;letter-spacing:-.01em}
+.panels{display:flex;gap:28px;padding:0 56px}
+.panel{width:886px;height:830px;border-radius:24px;overflow:hidden;position:relative;box-shadow:0 24px 60px rgba(24,52,40,.13);border:1px solid #e2e9e3}
+.p-top{height:70px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-family:ui-monospace,Menlo;font-size:16px;letter-spacing:.13em;font-weight:700}
+.p-top span{font-family:"SF Pro Display",sans-serif;font-size:18px;letter-spacing:-.01em;font-weight:500}
+.dark{background:radial-gradient(700px 500px at 70% 15%,rgba(183,242,107,.16),transparent 64%),linear-gradient(140deg,#07140f 0%,#112e23 55%,#06120d 100%)}.dark .p-top{color:#a4e85f}.dark .p-top span{color:#a9bcb1}
+.light{background:radial-gradient(700px 500px at 70% 15%,rgba(183,242,107,.22),transparent 64%),linear-gradient(140deg,#fbfdfb 0%,#edf4ef 55%,#e4eeea 100%)}.light .p-top{color:#337c28}.light .p-top span{color:#4f6258}
+.mbar{position:absolute;left:0;right:0;top:70px;height:46px;display:flex;align-items:center;padding:0 24px;gap:22px;font-size:16px}
+.dark .mbar{background:rgba(2,8,6,.64);color:rgba(238,244,239,.9);border-top:1px solid rgba(238,244,239,.10);border-bottom:1px solid rgba(238,244,239,.11)}
+.light .mbar{background:rgba(255,255,255,.66);color:rgba(15,31,24,.86);border-top:1px solid rgba(15,31,24,.08);border-bottom:1px solid rgba(15,31,24,.09)}
+.mbar .brand{font-weight:700}.mbar .icons{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:14px;font-weight:600}
+.mbar .smini{width:22px;height:22px;border-radius:6px;background:#0e1a15;border:1px solid rgba(183,242,107,.30);display:flex;align-items:center;justify-content:center;color:#b7f26b;font-weight:800;font-size:15px}
+.mbar .chev{width:30px;height:24px;border-radius:7px;border:1px solid rgba(183,242,107,.50);display:flex;align-items:center;justify-content:center;color:#a4e85f;font-size:13px;background:rgba(183,242,107,.10)}
+.shelf{position:absolute;left:54px;right:54px;top:154px;border-radius:22px;padding:18px 18px 12px;box-shadow:0 24px 50px rgba(0,0,0,.26),0 0 44px rgba(183,242,107,.12),inset 0 1px 0 rgba(238,244,239,.12);border:1px solid rgba(183,242,107,.28)}
+.dark .shelf{background:linear-gradient(180deg,rgba(20,55,42,.94),rgba(7,23,19,.97));color:#eef4ef;backdrop-filter:blur(15px)}
+.light .shelf{background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(242,247,244,.95));color:#111a16;border-color:rgba(51,124,40,.24);box-shadow:0 22px 45px rgba(24,52,40,.17),0 0 36px rgba(183,242,107,.18),inset 0 1px 0 rgba(255,255,255,.9)}
+.chead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;font-family:ui-monospace,Menlo;font-size:13px;letter-spacing:.13em;font-weight:700}.dark .chead b{color:#a4e85f}.dark .chead span{color:#81968c}.light .chead b{color:#337c28}.light .chead span{color:#596b61}
+.grid{display:grid;grid-template-columns:repeat(8,46px);grid-auto-rows:44px;align-items:center;justify-items:center;background-image:linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:46px 100%;margin-bottom:10px}
+.light .grid{background-image:linear-gradient(90deg,rgba(15,31,24,.07) 1px,transparent 1px)}
+.cap{display:flex;align-items:center;gap:5px;white-space:nowrap;font-size:15px;font-weight:600}.cap .glyph{font-size:21px;line-height:1}.cap small{font-size:12px;font-weight:500}.dark .cap{color:#eef4ef}.light .cap{color:#111a16}
+.cap .green{color:#55c95a;font-weight:700}.cap .amber{color:#e9b63f;font-weight:700}.cap .greenlight{color:#2e9a3c;font-weight:700}
+.cap.stack{flex-direction:column;gap:1px;font-size:13px;line-height:1.08}.cap.stack .r{display:flex;align-items:center;gap:5px}
+.cap.badge .badge{font-family:ui-monospace,Menlo;font-size:14px;font-weight:700}
+.more{height:34px;display:flex;align-items:center;justify-content:center;border-radius:9px;font-family:ui-monospace,Menlo;font-size:12px;letter-spacing:.14em;font-weight:700;margin-top:4px}
+.dark .more{border:1px solid rgba(183,242,107,.32);background:rgba(183,242,107,.10);color:#a4e85f}.light .more{border:1px solid rgba(51,124,40,.32);background:rgba(51,124,40,.07);color:#337c28}
+.meta{text-align:right;font-family:ui-monospace,Menlo;font-size:11px;letter-spacing:.08em;margin-top:9px}.dark .meta{color:#7d9484}.light .meta{color:#718078}
+.footnote{position:absolute;left:62px;bottom:34px;font-family:ui-monospace,Menlo;font-size:13px;letter-spacing:.12em;color:#596b61}.footnote b{color:#337c28}
+</style></head><body>
+<div class="top"><h1>Not always ink.</h1><span>TRAY · AUTO SHELF SURFACE</span></div>
+<div class="lead">The shelf follows the current menu bar: a dark bar gets dark frosted glass with white captures; a light bar gets light frosted glass with dark captures. Same native captures, same widths, same slot grid.</div>
+<div class="panels">
+  <div class="panel dark">
+    <div class="p-top">DARK MENU BAR → DARK SHELF<span>white captures remain legible</span></div>
+    <div class="mbar"><span class="brand">Stamina</span><span>File</span><span>Edit</span><span>View</span><div class="icons"><span class="smini">S</span><span>∞</span><span class="chev">▾</span><span>Wi-Fi</span><span>Battery</span><span>Tue 14:32</span></div></div>
+    <div class="shelf"><div class="chead"><b>TRAY</b><span>12 items · 18/24 units</span></div>
+      <div class="grid">
+        <div class="cap" style="grid-column:span 2"><span class="glyph">S</span><b>∞</b></div><div class="cap" style="grid-column:span 1"><span class="glyph">✺</span></div><div class="cap" style="grid-column:span 3"><span class="glyph" style="color:#f6ca55">●</span><span class="glyph" style="color:#70d66b">▶</span><span class="green">19/s</span><span>≈136W</span></div><div class="cap" style="grid-column:span 1"><span class="glyph">▮▮▮</span><span>21s</span></div><div class="cap" style="grid-column:span 1"><span class="glyph">▣</span></div>
+        <div class="cap stack" style="grid-column:span 2"><div class="r"><span class="glyph">◔</span><span>0 B/s</span></div><div class="r"><span class="glyph">◔</span><span>985 B/s</span></div></div><div class="cap" style="grid-column:span 1"><span class="glyph">⟳</span></div><div class="cap" style="grid-column:span 1"><span class="glyph">✧</span></div><div class="cap" style="grid-column:span 1"><span class="glyph">▤</span></div><div class="cap" style="grid-column:span 1"><span class="glyph">⠿</span></div><div class="cap badge" style="grid-column:span 2"><span class="glyph">✿</span><span class="badge">3</span></div><div class="cap" style="grid-column:span 2"><span class="glyph">⌨</span><span>输入法</span></div>
+      </div><div class="more">MORE ▾ 4</div><div class="meta">LIGHT CAPTURES · 3 ROWS</div>
+    </div>
+  </div>
+  <div class="panel light">
+    <div class="p-top">LIGHT MENU BAR → LIGHT SHELF<span>dark captures remain legible</span></div>
+    <div class="mbar"><span class="brand">Stamina</span><span>File</span><span>Edit</span><span>View</span><div class="icons"><span class="smini">S</span><span>∞</span><span class="chev">▾</span><span>Wi-Fi</span><span>Battery</span><span>Tue 14:32</span></div></div>
+    <div class="shelf"><div class="chead"><b>TRAY</b><span>12 items · 18/24 units</span></div>
+      <div class="grid">
+        <div class="cap" style="grid-column:span 2"><span class="glyph">S</span><b>∞</b></div><div class="cap" style="grid-column:span 1"><span class="glyph">✺</span></div><div class="cap" style="grid-column:span 3"><span class="glyph" style="color:#d19a1c">●</span><span class="glyph" style="color:#2e9a3c">▶</span><span class="greenlight">19/s</span><span>≈136W</span></div><div class="cap" style="grid-column:span 1"><span class="glyph">▮▮▮</span><span>21s</span></div><div class="cap" style="grid-column:span 1"><span class="glyph">▣</span></div>
+        <div class="cap stack" style="grid-column:span 2"><div class="r"><span class="glyph">◔</span><span>0 B/s</span></div><div class="r"><span class="glyph">◔</span><span>985 B/s</span></div></div><div class="cap" style="grid-column:span 1"><span class="glyph">⟳</span></div><div class="cap" style="grid-column:span 1"><span class="glyph">✧</span></div><div class="cap" style="grid-column:span 1"><span class="glyph">▤</span></div><div class="cap" style="grid-column:span 1"><span class="glyph">⠿</span></div><div class="cap badge" style="grid-column:span 2"><span class="glyph">✿</span><span class="badge">3</span></div><div class="cap" style="grid-column:span 2"><span class="glyph">⌨</span><span>输入法</span></div>
+      </div><div class="more">MORE ▾ 4</div><div class="meta">DARK CAPTURES · 3 ROWS</div>
+    </div>
+  </div>
+</div>
+<div class="footnote"><b>STAMINA</b> · TRAY APPEARANCE · AUTO MATCHES MENU BAR · OPTIONAL SAMPLED TINT FOR THE FROSTED GLASS</div>
+</body></html>

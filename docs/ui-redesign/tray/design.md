@@ -2,7 +2,7 @@
 
 **Status:** design proposal, 2026-12-28. **Revision 3** (same day): the company-Mac screenshot shows real status items are variable-width native captures, not square icons. 46 pt slot pitch, native captures, no white tiles, shelf surface matches the menu bar. See §13 — it supersedes the tile/slot numbers in §12.2 and §4.3. **Revision 2** added the three tiers and drag-and-drop settings (see §12; supersedes §4.3 and §6.2). No Tray code is in the app yet.
 **Decision:** add Tray as the fourth big module; raise the minimum macOS version from 13 to **14.0 Sonoma** (same floor as Ice, whose APIs this module needs). Target release: **v0.3.0** after v0.2.4.
-**Artifacts:** [research.md](research.md) · [reference-board.md](reference-board.md) · [shelf-mockup.png](shelf-mockup.png) · [shelf-layouts.png](shelf-layouts.png) · [settings-tiers-mockup.png](settings-tiers-mockup.png) · [settings-mockup.png](settings-mockup.png) · [directions.png](directions.png) · [shelf-mockup.html](shelf-mockup.html) · [shelf-layouts.html](shelf-layouts.html) · [settings-tiers-mockup.html](settings-tiers-mockup.html) · [settings-mockup.html](settings-mockup.html) · [directions.html](directions.html)
+**Artifacts:** [research.md](research.md) · [reference-board.md](reference-board.md) · [shelf-mockup.png](shelf-mockup.png) · [shelf-layouts.png](shelf-layouts.png) · [shelf-appearance.png](shelf-appearance.png) · [settings-tiers-mockup.png](settings-tiers-mockup.png) · [settings-mockup.png](settings-mockup.png) · [directions.png](directions.png) · [shelf-mockup.html](shelf-mockup.html) · [shelf-layouts.html](shelf-layouts.html) · [settings-tiers-mockup.html](settings-tiers-mockup.html) · [settings-mockup.html](settings-mockup.html) · [directions.html](directions.html)
 
 ---
 
@@ -310,4 +310,14 @@ Conclusion: the earlier uniform 36×36 white tile grid is wrong for this product
 - 8 slot units max per row; max 4 rows; overflow scroll; wide text items count by native width (1–3 slots); rows left-aligned; capture centered in span.
 - MORE is a two-state toggle: one click reveals all tier 3; LESS collapses all.
 - Tier semantics, drag-and-drop board, permissions, auto-hide, restore, min macOS 14, resource budget from earlier sections stand.
+
+## 13.5 Shelf surface is auto — not fixed ink
+
+Mock: [shelf-appearance.png](shelf-appearance.png), editable [shelf-appearance.html](shelf-appearance.html).
+
+- **Dark menu bar → dark frosted shelf** with the white captures. **Light menu bar → light frosted shelf** with the dark captures. Same captures, same widths, same 46 pt slot grid; the surface follows the menu bar's contrast.
+- The decision is driven by the **actual menu bar appearance** (its icons/backdrop luminance), not by NSAppearance alone: a light-mode Mac with a dark wallpaper can still have a dark (white-icon) menu bar.
+- Optional refinement: sample the average menu bar tint like Ice's IceBarColorManager and tint the frosted glass accordingly; fall back to system appearance.
+- No “Light/Dark/Ink” theme editor in v1. Because captures are native (no white tile behind them), forcing the opposite surface would make black icons invisible or require recoloring; the automatic match is the correct default.
+- If a manual override is added later, it must recolor/normalize the captured bitmaps or reintroduce a tile; that is a separate design decision.
 
