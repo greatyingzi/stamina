@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VERSION="${VERSION:-0.2.7}"
+VERSION="${VERSION:-0.2.8}"
 APP_NAME="Stamina"
 DIST="dist"
 APP="$DIST/$APP_NAME.app"

@@ -33,6 +33,7 @@ final class ChargeModule: ObservableObject {
     private var bandConfigured = false
     private var lastOnBattery: Bool?
     private var allowed = true
+    private var lastChargeLogSignature = ""
 
     @Published private(set) var enabled: Bool
     @Published private(set) var stopPercent: Int
@@ -188,6 +189,7 @@ final class ChargeModule: ObservableObject {
         if onBattery {
             if !allowed { allowed = true; requestAllowed(true) }
             status = .inactiveBattery
+            logChargeStateIfChanged()
             return
         }
 
@@ -228,11 +230,19 @@ final class ChargeModule: ObservableObject {
         }
     }
 
+    private func logChargeStateIfChanged() {
+        let sig = "\(enabled)|\(status)|\(allowed)|\(batteryPercent ?? -1)|\(isOnBattery)|\(isCharging)|\(helperReady)|\(leaseActive)|\(stopPercent)|\(resumePercent)"
+        guard sig != lastChargeLogSignature else { return }
+        lastChargeLogSignature = sig
+        ExternalDisplayLog.write("charge state enabled=\(enabled) status=\(status) allowed=\(allowed) battery=\(batteryPercent ?? -1) onBattery=\(isOnBattery) charging=\(isCharging) helperReady=\(helperReady) lease=\(leaseActive) stop=\(stopPercent) resume=\(resumePercent)")
+    }
+
     private func updateStatus() {
-        if !enabled { status = .off; return }
-        if !helperReady || !leaseActive { status = .needsHelper; return }
-        if isOnBattery { status = .inactiveBattery; return }
+        if !enabled { status = .off; logChargeStateIfChanged(); return }
+        if !helperReady || !leaseActive { status = .needsHelper; logChargeStateIfChanged(); return }
+        if isOnBattery { status = .inactiveBattery; logChargeStateIfChanged(); return }
         status = allowed ? .charging : .holding
+        logChargeStateIfChanged()
     }
 
     private func handleInvalidated() {
@@ -256,6 +266,7 @@ final class ChargeModule: ObservableObject {
     func setEnabled(_ value: Bool) {
         if UIBridge.isMirror { UIBridge.send("charge.setEnabled", ["value": value]); return }
         guard value != enabled else { return }
+        ExternalDisplayLog.write("charge toggle -> \(value)")
         enabled = value
         defaults.set(value, forKey: Keys.enabled)
         if value {
@@ -275,6 +286,7 @@ final class ChargeModule: ObservableObject {
     func setStopPercent(_ value: Int) {
         if UIBridge.isMirror { UIBridge.send("charge.setStopPercent", ["value": value]); return }
         let clamped = min(95, max(50, value))
+        ExternalDisplayLog.write("charge stop -> \(clamped) (was \(stopPercent))")
         stopPercent = clamped
         defaults.set(clamped, forKey: Keys.stopPercent)
         if resumePercent > clamped - 5 {
@@ -288,6 +300,7 @@ final class ChargeModule: ObservableObject {
     func setResumePercent(_ value: Int) {
         if UIBridge.isMirror { UIBridge.send("charge.setResumePercent", ["value": value]); return }
         let clamped = min(stopPercent - 5, max(40, value))
+        ExternalDisplayLog.write("charge resume -> \(clamped) (was \(resumePercent))")
         resumePercent = clamped
         defaults.set(clamped, forKey: Keys.resumePercent)
         bandConfigured = false
@@ -313,7 +326,11 @@ final class ChargeModule: ObservableObject {
         case .starting: return "Connecting to helper…"
         case .inactiveBattery: return "Plug in AC power to apply the charge limit."
         case .charging: return "Charges until \(stopPercent)%, then pauses."
-        case .holding: return "Charging paused; resumes below \(resumePercent)%."
+        case .holding:
+            if let battery = batteryPercent, battery > stopPercent {
+                return "Charging paused. Battery is above \(stopPercent)% — no discharge; resumes below \(resumePercent)%."
+            }
+            return "Charging paused; resumes below \(resumePercent)%."
         case .needsHelper: return helperMessage ?? "Reinstall the helper to enable the charge limit."
         case .unsupported: return "This Mac exposes no supported charging keys (bfF0/CHTE/CH0B)."
         case .error(let message): return message
