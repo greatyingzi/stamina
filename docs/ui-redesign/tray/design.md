@@ -204,7 +204,7 @@ The previous revision had only visible/tucked. We now use **three tiers**:
 - Ice calls these Visible / Hidden / Always Hidden. Ice reveals Always Hidden through a second (smaller) control chevron, Option-click and a hotkey; we adapt the same three-section model to the requested **More button inside the shelf**.
 - The menu-bar ▾ one-click still shows **all tier 2** icons (the previous “show all” promise). Tier 3 is intentionally one extra step inside the shelf.
 - Tier 3 footer is a **fixed 30 pt full-grid-width bar** at the bottom of the shelf, not a tile in the grid. It exists only when tier 3 has at least one item. Text: **MORE ▾ N** (N = tier 3 count) when collapsed; **LESS ▴** when expanded.
-- Clicking MORE appends tier 3 below the tier-2 grid (with a subtle divider); scroll to the first tier-3 item; footer stays pinned. Next shelf open starts collapsed again.
+- Clicking MORE is a **single two-state toggle**: one click appends **ALL tier-3 items** below the tier-2 grid in one render (with a subtle divider) — not one row at a time, no paging, no second “show more”. No tier-3 item is withheld. Footer label becomes **LESS ▴**; clicking it collapses **all** tier 3 back to tier 2. Next shelf open starts collapsed again.
 - Chevron visibility: **any item in tier 2 or tier 3**. If tier 2 is empty but tier 3 has items, the shelf opens with TRAY · 0 and the MORE footer is visible; clicking MORE shows them. One-click promise still covers tier 2.
 - Popover Tray tab hero and count refer to tier 2 (N tucked); tier 3 count lives only in the More footer and Settings board.
 - Clicking a tier-3 icon uses the same real-menu flow: shelf closes, original item temp-shows in the menu bar, real menu opens, item re-tucks to tier 3. Auto-hide remains default ON.
@@ -227,7 +227,7 @@ The shelf is **not a single infinite horizontal strip**. It is one grid that gro
 - **Packing order:** sequential; fill row left→right; if the next item does not fit in remaining units, start the next row. Do not reorder to bin-pack. Order is the user's order from Settings board (default: original menu bar order).
 - **Scrolling:** vertical inside grid only; horizontal scroll only if a single item somehow exceeds 3 slots (it does not). At 4 rows and no overflow, no scroll indicator. Faded top/bottom edge when scrolled. Trackpad scroll and keyboard arrow navigation.
 - **Notch / screen:** right-aligned, top = menu bar bottom + 8 pt, right = screen right − 32 pt; clamp to screen; avoid notch. Shelf width ≤ 376 pt, so it never reaches the notch on a 14 in MacBook.
-- **Tier 3 expanded:** same grid after tier 2; width = widest row across both; tier 3 footer label becomes LESS ▴. The More button is separate from the grid and never counted as an icon tile.
+- **Tier 3 expanded:** one click reveals **all** tier-3 items in the same grid after tier 2; width = widest row across both; footer label becomes LESS ▴. If tier 2 + all tier 3 exceed 4 rows / 32 slot units, the full tier-3 set is still present in the grid and scrolls inside the 4-row card — never only a subset. The More button is separate from the grid and never counted as an icon tile.
 - Mock: [shelf-layouts.png](shelf-layouts.png) shows 1, 2, 3, 4 rows; 6, 16, 24, 32 slot units; icon-only and wide text examples.
 
 ## 12.3 Settings → Tray: three-column drag board (replaces the flat list)
@@ -248,7 +248,7 @@ Mock: [settings-tiers-mockup.png](settings-tiers-mockup.png), editable [settings
 - Default after enabling: all items VISIBLE; no auto-tuck.
 - User drags icons to TRAY or MORE in Settings; board counts update; shelf content updates.
 - Menu-bar ▾ / ⌃⌥⌘T / Show all = tier 2 grid, 1 click.
-- If tier 3 exists, shelf footer **MORE ▾ N**; click = append tier 3, LESS ▴, auto-scroll; click again collapse.
+- If tier 3 exists, shelf footer **MORE ▾ N**; one click = append **all** tier 3 at once, label LESS ▴, auto-scroll to the first; click again = collapse all; no incremental reveal, no paging.
 - Click any tile (either tier) → shelf closes → real item temp-shows → real menu → re-tuck → auto-hide.
 - Max 8 slot units/row, max 4 visible rows, overflow scrolls; wide text items count 1–3 slots; grid left-aligned.
 - Restore/quit/crash behavior, permissions, auto-hide, shortcuts and memory budget from earlier sections stand.
