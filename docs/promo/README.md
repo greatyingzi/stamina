@@ -4,7 +4,7 @@ The ordinary app-launch promo: real UI screenshots on a soft light canvas, moved
 
 ## Deliverables
 
-- **Stamina-promo.mp4** — 16.00 s · 1920×1080 · 30 fps · H.264 yuv420p BT.709 + AAC stereo 48 kHz · 6.5 MB
+- **Stamina-promo.mp4** — 16.00 s · 1920×1080 · 30 fps · H.264 yuv420p BT.709 + AAC stereo 48 kHz · 6.9 MB
 - **poster.png** — first frame / cover; **poster-90.png** — thumbnail check
 - **stills/** — 00-brand, 01-awake, 02-charging, 03-fans, 04-settings, 05-final
 - **contact-sheet.jpg** — every 0.5 s
@@ -48,4 +48,4 @@ Requires macOS Chrome at /Applications/Google Chrome.app, Node with global WebSo
 | 11.4–14.15 | Settings window — Awake → Charging → Fans tab pages flip inside |
 | 14.15–16.0 | Landing — Stamina + three module cards |
 
-All screens are our own v0.2.3 renders in ../app-preview-v3; icon is ../../assets/AppIcon-1024.png. Reference board uses external links.
+All screens are our own v0.2.16 renders in ../app-preview-v3; icon is ../../assets/AppIcon-1024.png. Reference board uses external links.

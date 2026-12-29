@@ -1,6 +1,6 @@
 # Stamina promo v2 — QA & delivery
 
-**Deliverable:** Stamina-promo.mp4 · 16.00 s · 480 frames · 30 fps · 1920×1080 (16:9) · H.264 yuv420p (BT.709, tv range) + AAC stereo 48 kHz 192 kbps · 6.5 MB · +faststart.
+**Deliverable:** Stamina-promo.mp4 · 16.00 s · 480 frames · 30 fps · 1920×1080 (16:9) · H.264 yuv420p (BT.709, tv range) + AAC stereo 48 kHz 192 kbps · 6.9 MB · +faststart.
 **First frame:** poster.png (brand open). **Last frame:** three-card brand end card.
 **Brief:** the familiar app/website promo made from ordinary UI screenshots — gentle push-ins, parallax, 3D card tilt, slide/scale transitions, small captions — with a clean soundtrack. Not a click recording.
 
@@ -28,7 +28,7 @@
 - Audio: measured **−14.67 LUFS**, true peak **−1.52 dBTP**, LRA 1.2 LU; no clipping; clean fade-in/out.
 - blackdetect: no hits > 0.1 s; first frame is the poster; last frame is a complete end card.
 - 90px poster: S mark + “Stamina” readable; tagline/eyebrow are secondary at that size.
-- All screenshots are our own v0.2.3 SwiftUI renders (docs/app-preview-v3); icon is assets/AppIcon-1024.png; no third-party images in the cut. Reference board uses external links.
+- All screenshots are our own v0.2.16 SwiftUI renders (docs/app-preview-v3); icon is assets/AppIcon-1024.png; no third-party images in the cut. Reference board uses external links.
 
 ## 10-item gate (video + general)
 
@@ -42,10 +42,10 @@
 | 6 | Density / content / scale | 4 | real Awake 1h, Charging 90% holding 85/80, Fans 1200 rpm + 3000 target, Settings tabs; no lorem; UI is the hero |
 | 7 | Motion / system | 4 | ease-out entry / ease-in exit, slight Z tilt, scale-down exit, 3–5% push-in, staggered copy/cards, page flip; no click recording |
 | 8 | Finish / packaging | 4 | fixed HUD, clean end card, 6 stills, poster, contact sheet, SRT, waveform; no placeholders / typos / black frames |
-| 9 | Accessibility / performance | 4 | 1080p30 H.264/AAC web-safe, 6.5 MB, captions SRT, readable silent; no 9:16 or 60 fps master |
+| 9 | Accessibility / performance | 4 | 1080p30 H.264/AAC web-safe, 6.9 MB, captions SRT, readable silent; no 9:16 or 60 fps master |
 | 10 | Narrative / landing | 4 | hook → Awake → Charging → Fans → one window → Awake. Charged. Cool.; clear MIT/no telemetry footer |
 
-**Average 4.0 / 5.0; no item ≤2.** Verdict: publishable v2 for v0.2.3. Not 5/5: gaps below.
+**Average 4.0 / 5.0; no item ≤2.** Verdict: publishable v2 for v0.2.16. Not 5/5: gaps below.
 
 ## 50:50 / critique rounds
 

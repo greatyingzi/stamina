@@ -2,7 +2,7 @@
 
 **Concept:** “Stamina, up close.” The familiar app-launch video: real UI screenshots are the hero, laid on a soft light canvas and moved with the effects people expect — slow push-ins, parallax, 3D tilts, cards sliding in from the back and shrinking out, short captions, a clean upbeat track. No click recording; no giant title stage.
 
-**Spec:** 16.0 s · 1920×1080 (16:9) · 30 fps · H.264 yuv420p BT.709 + AAC stereo 48 kHz · 6.5 MB · first frame is the poster; last frame is a complete three-card end card.
+**Spec:** 16.0 s · 1920×1080 (16:9) · 30 fps · H.264 yuv420p BT.709 + AAC stereo 48 kHz · 6.9 MB · first frame is the poster; last frame is a complete three-card end card.
 **Audience:** Mac users who know the problem. Read “one tiny app, three jobs” in 2 s; understand awake, charging, fans and one window by 12 s.
 
 ## 3 directions (S gate)

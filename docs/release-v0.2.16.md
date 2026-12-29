@@ -24,6 +24,10 @@ Follow-up to v0.2.15. Helper wire v4 unchanged.
   - Auto button → helper `setFanMode(auto, 0)` → snapshot `modeManual=false`, macfan `Mode: auto`; Manual button → `setFanMode(manual, 3950)` → forced; restored to Auto.
 - **Uncovered**: the fan’s live rotation was verified from code + preview initial frame, not from screen-recorded video (remote Screenshot TCC denied). Reduce Motion path verified by code, not a live system toggle.
 
+## Docs refresh
+
+- The public README promo stills, poster, contact sheet, `docs/app-preview-v3/*` SwiftUI renders and the 16 s promo video were regenerated from the 0.2.16 UI (Helper v4, no Set RPM, `applies live`). The previous public assets still showed the v0.2.3-era UI.
+
 ## Zip
 
 - `Stamina-0.2.16.zip` (676000 bytes)
