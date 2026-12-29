@@ -149,6 +149,8 @@ enum SelfTests {
         check(ChargeModule.nextAllowed(currentAllowed: false, percent: 80, stop: 85, resume: 80), "charge: at resume 80% allow")
         check(!ChargeModule.nextAllowed(currentAllowed: false, percent: 82, stop: 85, resume: 80), "charge: 82% in band keeps inhibited state (hysteresis)")
         check(ChargeModule.nextAllowed(currentAllowed: true, percent: 82, stop: 85, resume: 80), "charge: 82% in band keeps allowed state (hysteresis)")
+        check(ChargeModule.isDischargeUnsupported("CH0I not available"), "charge: CH0I unavailable is a capability limit, not an error")
+        check(!ChargeModule.isDischargeUnsupported("CH0I write failed"), "charge: CH0I write failure is a real error")
 
         // Module defaults with a preview helper (no XPC).
         let moduleSuiteName = "com.greatyingzi.stamina.selftest-\(UUID().uuidString)"

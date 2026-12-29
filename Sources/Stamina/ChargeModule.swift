@@ -36,6 +36,7 @@ final class ChargeModule: ObservableObject {
     private var allowed = true
     private var discharging = false
     private var dischargeInFlight = false
+    private var dischargeSupported: Bool?
     private var lastChargeLogSignature = ""
 
     @Published private(set) var enabled: Bool
@@ -266,7 +267,18 @@ final class ChargeModule: ObservableObject {
         }
     }
 
+    /// CH0I is absent on some firmware-managed Macs. That is a capability limit, not an
+    /// error: remember it, stop retrying, and let the holding status explain it in plain copy.
+    static func isDischargeUnsupported(_ message: String) -> Bool {
+        message.lowercased().contains("ch0i not available")
+    }
+
     private func requestDischarge(_ value: Bool, completion: (() -> Void)? = nil) {
+        if value, dischargeSupported == false {
+            updateStatus()
+            completion?()
+            return
+        }
         guard !dischargeInFlight else { return }
         dischargeInFlight = true
         helper.setChargeDischarging(value) { [weak self] ok, message in
@@ -275,9 +287,15 @@ final class ChargeModule: ObservableObject {
             if ok {
                 self.discharging = value
                 self.helperMessage = nil
+                self.dischargeSupported = true
             } else {
                 self.discharging = false
-                self.helperMessage = message.isEmpty ? "SMC discharge write failed." : message
+                if ChargeModule.isDischargeUnsupported(message) {
+                    self.dischargeSupported = false
+                    self.helperMessage = nil
+                } else {
+                    self.helperMessage = message.isEmpty ? "SMC discharge write failed." : message
+                }
             }
             self.updateStatus()
             completion?()
@@ -310,6 +328,7 @@ final class ChargeModule: ObservableObject {
         configureInFlight = false
         dischargeInFlight = false
         discharging = false
+        dischargeSupported = nil
         status = .needsHelper
         helperMessage = "Helper connection lost — retrying."
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
@@ -336,6 +355,7 @@ final class ChargeModule: ObservableObject {
             allowed = true
             discharging = false
             dischargeInFlight = false
+            dischargeSupported = nil
             bandConfigured = false
             helperMessage = nil
         }
@@ -387,6 +407,9 @@ final class ChargeModule: ObservableObject {
         case .charging: return "Charges until \(stopPercent)%, then pauses."
         case .holding:
             if let battery = batteryPercent, battery > stopPercent {
+                if helperMessage == nil, dischargeSupported == false {
+                    return "Charging paused at \(battery)%. This Mac can't discharge above \(stopPercent)% — resumes below \(resumePercent)%."
+                }
                 if let message = helperMessage, !message.isEmpty { return "Charging paused. \(message)" }
                 return "Charging paused. Battery is above \(stopPercent)% — discharge unavailable; resumes below \(resumePercent)%."
             }
