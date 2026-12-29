@@ -66,6 +66,66 @@ enum StaminaLayout {
     static let rowRadius: CGFloat = 13
     static let chipRadius: CGFloat = 9
     static let popoverRadius: CGFloat = 16
+    static let introWidth: CGFloat = 336
+    static let introHeight: CGFloat = 210
+}
+
+enum StaminaMotion {
+    static let press = Animation.easeOut(duration: 0.10)
+    static let tab = Animation.easeInOut(duration: 0.22)
+    static let state = Animation.easeInOut(duration: 0.24)
+    static let page = Animation.spring(response: 0.36, dampingFraction: 0.86)
+    static let dial = Animation.easeInOut(duration: 0.32)
+    static let toggle = Animation.spring(response: 0.28, dampingFraction: 0.82)
+    static let enter = Animation.spring(response: 0.42, dampingFraction: 0.86)
+    static let exit = Animation.easeIn(duration: 0.18)
+    static let introFadeOutStart = 1.20
+    static let introFadeDuration = 0.18
+    static let introEnd = 1.42
+    static let introReduceHold = 0.9
+}
+
+struct StaminaAnimationModifier<V: Equatable>: ViewModifier {
+    let animation: Animation
+    let value: V
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content.animation(reduceMotion ? nil : animation, value: value)
+    }
+}
+
+extension View {
+    func staminaAnimation<V: Equatable>(_ animation: Animation, value: V) -> some View {
+        modifier(StaminaAnimationModifier(animation: animation, value: value))
+    }
+}
+
+/// First-frame entrance for popover / settings windows. Scales from the anchored edge and
+/// settles; reduced-motion users get the content immediately.
+struct StaminaEntrance<Content: View>: View {
+    var anchor: UnitPoint = .top
+    var drop: CGFloat = -6
+    var content: Content
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var landed = false
+
+    init(anchor: UnitPoint = .top, drop: CGFloat = -6, @ViewBuilder content: () -> Content) {
+        self.anchor = anchor
+        self.drop = drop
+        self.content = content()
+    }
+
+    var body: some View {
+        content
+            .opacity(landed ? 1 : 0)
+            .scaleEffect(landed ? 1 : 0.97, anchor: anchor)
+            .offset(y: landed ? 0 : drop)
+            .onAppear {
+                if reduceMotion { landed = true }
+                else { withAnimation(StaminaMotion.enter) { landed = true } }
+            }
+    }
 }
 
 // MARK: - Brand mark
@@ -99,6 +159,7 @@ struct StaminaSRibbon: Shape {
 struct StaminaLogo: View {
     var size: CGFloat = 38
     var withShadow: Bool = true
+    var ribbonTrim: CGFloat = 1
 
     var body: some View {
         let radius = size * 0.27
@@ -115,6 +176,7 @@ struct StaminaLogo: View {
                 .stroke(Color.white.opacity(0.10), lineWidth: max(1, size * 0.035))
                 .frame(width: size * 0.70, height: size * 0.70)
             StaminaSRibbon()
+                .trim(from: 0, to: min(1, max(0, ribbonTrim)))
                 .stroke(Color.staminaAccent, style: StrokeStyle(lineWidth: size * 0.155, lineCap: .round, lineJoin: .round))
                 .frame(width: size * 0.66, height: size * 0.66)
         }
@@ -214,6 +276,7 @@ struct StaminaDial<Center: View>: View {
         self.center = center
     }
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var ringWidth: CGFloat { max(3.2, size * 0.085) }
 
     var body: some View {
@@ -232,6 +295,7 @@ struct StaminaDial<Center: View>: View {
                     .trim(from: 0, to: clamped)
                     .stroke(Color.staminaAccent, style: StrokeStyle(lineWidth: ringWidth, lineCap: .round))
                     .rotationEffect(.degrees(-90))
+                    .transition(.opacity)
             }
             ForEach(Array(markers.enumerated()), id: \.offset) { _, marker in
                 let clamped = CGFloat(min(1, max(0, marker)))
@@ -244,6 +308,9 @@ struct StaminaDial<Center: View>: View {
             center()
         }
         .frame(width: size, height: size)
+        .staminaAnimation(StaminaMotion.dial, value: progress)
+        .staminaAnimation(StaminaMotion.state, value: highlighted)
+        .staminaAnimation(StaminaMotion.dial, value: markers)
     }
 }
 
@@ -298,6 +365,7 @@ struct StaminaSwitch: View {
     var label: String
     var tint: Color = .staminaAccent
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Button(action: { $isOn.wrappedValue.toggle() }) {
@@ -310,10 +378,10 @@ struct StaminaSwitch: View {
                     .frame(width: 18, height: 18)
                     .shadow(color: Color.staminaInk.opacity(0.22), radius: 1.5, x: 0, y: 1)
                     .offset(x: isOn ? 18 : 2)
-                    .animation(.easeOut(duration: 0.15), value: isOn)
             }
             .frame(width: 38, height: 22)
             .opacity(isEnabled ? 1 : 0.5)
+            .staminaAnimation(StaminaMotion.toggle, value: isOn)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
@@ -325,6 +393,8 @@ struct StaminaSwitch: View {
 // MARK: - Button styles
 
 struct StaminaIconButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .foregroundStyle(Color.staminaTextSecondary)
@@ -337,12 +407,15 @@ struct StaminaIconButtonStyle: ButtonStyle {
                 RoundedRectangle(cornerRadius: 9, style: .continuous)
                     .strokeBorder(Color.staminaBorder, lineWidth: 1)
             )
+            .scaleEffect(configuration.isPressed ? (reduceMotion ? 1 : 0.94) : 1)
+            .staminaAnimation(StaminaMotion.press, value: configuration.isPressed)
     }
 }
 
 struct StaminaChipButtonStyle: ButtonStyle {
     let selected: Bool
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -359,11 +432,15 @@ struct StaminaChipButtonStyle: ButtonStyle {
                     .strokeBorder(selected ? Color.clear : Color.staminaBorder, lineWidth: 1)
             )
             .opacity((configuration.isPressed ? 0.8 : 1) * (isEnabled ? 1 : 0.45))
+            .scaleEffect(configuration.isPressed ? (reduceMotion ? 1 : 0.97) : 1)
+            .staminaAnimation(StaminaMotion.press, value: configuration.isPressed)
+            .staminaAnimation(StaminaMotion.tab, value: selected)
     }
 }
 
 struct StaminaPrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -376,11 +453,14 @@ struct StaminaPrimaryButtonStyle: ButtonStyle {
                     .fill(Color.staminaAccent)
             )
             .opacity((configuration.isPressed ? 0.8 : 1) * (isEnabled ? 1 : 0.45))
+            .scaleEffect(configuration.isPressed ? (reduceMotion ? 1 : 0.96) : 1)
+            .staminaAnimation(StaminaMotion.press, value: configuration.isPressed)
     }
 }
 
 struct StaminaSecondaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -397,10 +477,14 @@ struct StaminaSecondaryButtonStyle: ButtonStyle {
                     .strokeBorder(Color.staminaBorder, lineWidth: 1)
             )
             .opacity(isEnabled ? 1 : 0.45)
+            .scaleEffect(configuration.isPressed ? (reduceMotion ? 1 : 0.97) : 1)
+            .staminaAnimation(StaminaMotion.press, value: configuration.isPressed)
     }
 }
 
 struct StaminaGhostButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .foregroundStyle(Color.staminaTextSecondary)
@@ -410,11 +494,14 @@ struct StaminaGhostButtonStyle: ButtonStyle {
                 RoundedRectangle(cornerRadius: 7, style: .continuous)
                     .fill(configuration.isPressed ? Color.staminaRecessed : Color.clear)
             )
+            .scaleEffect(configuration.isPressed ? (reduceMotion ? 1 : 0.95) : 1)
+            .staminaAnimation(StaminaMotion.press, value: configuration.isPressed)
     }
 }
 
 struct StaminaStatusButtonStyle: ButtonStyle {
     let active: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -426,12 +513,16 @@ struct StaminaStatusButtonStyle: ButtonStyle {
                 Capsule().fill(active ? Color(red: 0.95, green: 0.97, blue: 0.94) : Color.staminaAccent)
             )
             .opacity(configuration.isPressed ? 0.8 : 1)
+            .scaleEffect(configuration.isPressed ? (reduceMotion ? 1 : 0.96) : 1)
+            .staminaAnimation(StaminaMotion.press, value: configuration.isPressed)
+            .staminaAnimation(StaminaMotion.state, value: active)
     }
 }
 
 struct StaminaModeButtonStyle: ButtonStyle {
     let selected: Bool
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -448,6 +539,9 @@ struct StaminaModeButtonStyle: ButtonStyle {
                     .strokeBorder(selected ? Color.clear : Color.staminaBorder, lineWidth: 1)
             )
             .opacity((configuration.isPressed ? 0.82 : 1) * (isEnabled ? 1 : 0.45))
+            .scaleEffect(configuration.isPressed ? (reduceMotion ? 1 : 0.97) : 1)
+            .staminaAnimation(StaminaMotion.press, value: configuration.isPressed)
+            .staminaAnimation(StaminaMotion.tab, value: selected)
     }
 }
 
@@ -493,6 +587,7 @@ struct StaminaRowModifier: ViewModifier {
 struct StaminaHeroModifier: ViewModifier {
     let highlighted: Bool
     var padding: CGFloat = 11
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
@@ -510,6 +605,7 @@ struct StaminaHeroModifier: ViewModifier {
                     .strokeBorder(highlighted ? Color.staminaAccent.opacity(0.28) : Color.staminaBorder, lineWidth: 1)
             )
             .shadow(color: highlighted ? Color.staminaInk.opacity(0.24) : .clear, radius: 10, x: 0, y: 5)
+            .staminaAnimation(StaminaMotion.state, value: highlighted)
     }
 }
 

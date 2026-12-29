@@ -19,6 +19,7 @@ struct ChargePanelView: View {
             ChargeWindowCard(model: model)
             if model.alDenteRunning {
                 StaminaNotice(text: "AlDente is running — turn off its charge limit or quit it. Only one app should control charging.")
+                    .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
             }
             if !model.helperReady {
                 if !helperNeedsUpdate {
@@ -27,10 +28,15 @@ struct ChargePanelView: View {
                         actionTitle: "Install helper…",
                         action: onInstallHelper
                     )
+                    .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
                 }
             } else if let message = model.helperMessage, !message.isEmpty {
                 StaminaNotice(text: message, tint: .staminaError)
+                    .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
             }
         }
+        .staminaAnimation(StaminaMotion.state, value: model.alDenteRunning)
+        .staminaAnimation(StaminaMotion.state, value: model.helperReady)
+        .staminaAnimation(StaminaMotion.state, value: model.helperMessage ?? "")
     }
 }

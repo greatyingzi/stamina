@@ -48,6 +48,8 @@ enum SettingsSection: String, CaseIterable, Identifiable {
 struct SettingsView: View {
     @ObservedObject var shell: AppShell
     var height: CGFloat = StaminaLayout.settingsHeight
+    @Namespace private var sidebarNamespace
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 0) {
@@ -56,8 +58,19 @@ struct SettingsView: View {
             Rectangle()
                 .fill(Color.staminaBorder)
                 .frame(width: 1)
-            currentPage
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            ZStack(alignment: .topLeading) {
+                currentPage
+                    .id(shell.selectedSettingsSection)
+                    .transition(
+                        reduceMotion ? .opacity :
+                        .asymmetric(
+                            insertion: .opacity.combined(with: .offset(y: 8)),
+                            removal: .opacity.combined(with: .offset(y: -4))
+                        )
+                    )
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .staminaAnimation(StaminaMotion.page, value: shell.selectedSettingsSection)
         }
         .frame(width: StaminaLayout.settingsWidth, height: height)
         .background(Color.staminaCanvas)
@@ -92,18 +105,23 @@ struct SettingsView: View {
                         }
                         .padding(.horizontal, 10)
                         .padding(.vertical, 9)
-                        .background(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .fill(selected ? Color.staminaInk : Color.clear)
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .strokeBorder(selected ? Color.staminaAccent.opacity(0.22) : Color.clear, lineWidth: 1)
-                        )
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .background {
+                        if selected {
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .fill(Color.staminaInk)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                        .strokeBorder(Color.staminaAccent.opacity(0.22), lineWidth: 1)
+                                )
+                                .matchedGeometryEffect(id: "settings.sidebar.pill", in: sidebarNamespace)
+                        }
+                    }
                 }
             }
+            .staminaAnimation(StaminaMotion.tab, value: shell.selectedSettingsSection)
 
             Spacer(minLength: 14)
 

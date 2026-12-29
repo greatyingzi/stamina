@@ -6,6 +6,8 @@ struct PopoverRootView: View {
     var onOpenSettings: () -> Void
     var onInstallHelper: () -> Void
     var onQuit: () -> Void
+    @Namespace private var moduleNamespace
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {
@@ -13,9 +15,20 @@ struct PopoverRootView: View {
                 .frame(height: 38)
             moduleSwitcher
                 .padding(.top, 10)
-            moduleContent
-                .padding(.top, 12)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            ZStack(alignment: .topLeading) {
+                moduleContent
+                    .id(shell.selectedModule)
+                    .transition(
+                        reduceMotion ? .opacity :
+                        .asymmetric(
+                            insertion: .opacity.combined(with: .offset(y: 8)),
+                            removal: .opacity.combined(with: .offset(y: -4))
+                        )
+                    )
+            }
+            .padding(.top, 12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .staminaAnimation(StaminaMotion.page, value: shell.selectedModule)
             footer
                 .padding(.top, 10)
         }
@@ -66,19 +79,24 @@ struct PopoverRootView: View {
                     .foregroundStyle(selected ? Color.white : Color.staminaTextSecondary)
                     .frame(maxWidth: .infinity)
                     .frame(height: 34)
-                    .background(
-                        RoundedRectangle(cornerRadius: StaminaLayout.chipRadius, style: .continuous)
-                            .fill(selected ? Color.staminaInk : Color.staminaSurface)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: StaminaLayout.chipRadius, style: .continuous)
-                            .strokeBorder(selected ? Color.staminaAccent.opacity(0.22) : Color.staminaBorder, lineWidth: 1)
-                    )
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .background {
+                    if selected {
+                        RoundedRectangle(cornerRadius: StaminaLayout.chipRadius, style: .continuous)
+                            .fill(Color.staminaInk)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: StaminaLayout.chipRadius, style: .continuous)
+                                    .strokeBorder(Color.staminaAccent.opacity(0.22), lineWidth: 1)
+                            )
+                            .matchedGeometryEffect(id: "popover.module.pill", in: moduleNamespace)
+                    }
+                }
             }
         }
         .frame(height: 34)
+        .staminaAnimation(StaminaMotion.tab, value: shell.selectedModule)
     }
 
     @ViewBuilder

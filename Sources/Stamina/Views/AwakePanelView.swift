@@ -74,6 +74,7 @@ struct AwakePanelView: View {
             .buttonStyle(StaminaStatusButtonStyle(active: active))
         }
         .staminaHero(active)
+        .staminaAnimation(StaminaMotion.state, value: active)
     }
 
     private var durationSection: some View {

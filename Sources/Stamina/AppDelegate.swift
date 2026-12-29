@@ -29,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             shell.awake.start()
         }
         shell.refreshAll()
+        uiLauncher.showLaunchIntro()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -90,6 +91,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "close-popover": uiLauncher.closePopover()
         case "install-helper": shell.installHelper()
         case "refresh": shell.refreshAll()
+        case "intro": uiLauncher.showLaunchIntro()
         case "quit": SystemActions.quit()
         default: break
         }
@@ -123,6 +125,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "close-popover": uiLauncher.closePopover()
         case "install-helper": shell.installHelper()
         case "refresh": shell.refreshAll()
+        case "intro": uiLauncher.showLaunchIntro()
         case "quit": SystemActions.quit()
         default: break
         }

@@ -65,6 +65,7 @@ struct StaminaToggleRow: View {
             StaminaSwitch(isOn: $isOn, label: label)
         }
         .staminaRow()
+        .staminaAnimation(StaminaMotion.state, value: isOn)
     }
 }
 
@@ -251,6 +252,9 @@ struct ChargeBandBar: View {
             .frame(height: 22)
         }
         .frame(height: 22)
+        .staminaAnimation(StaminaMotion.dial, value: percent)
+        .staminaAnimation(StaminaMotion.dial, value: resume)
+        .staminaAnimation(StaminaMotion.dial, value: stop)
     }
 }
 
@@ -292,6 +296,7 @@ struct ChargeStatusHero: View {
             Spacer(minLength: 0)
         }
         .staminaHero(holding)
+        .staminaAnimation(StaminaMotion.state, value: holding)
     }
 }
 

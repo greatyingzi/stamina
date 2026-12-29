@@ -78,6 +78,12 @@ enum PreviewRenderer {
         render(SettingsView(shell: shell, height: 920).environment(\.staminaSettingsScrollEnabled, false), size: settingsSize, name: "settings-fans.png", directory: outputDirectory)
         shell.selectedSettingsSection = .about
         render(SettingsView(shell: shell, height: StaminaLayout.settingsHeight).environment(\.staminaSettingsScrollEnabled, false), size: CGSize(width: StaminaLayout.settingsWidth, height: StaminaLayout.settingsHeight), name: "settings-about.png", directory: outputDirectory)
+
+        // Launch intro keyframes (deterministic times, seconds).
+        let introSize = CGSize(width: StaminaLayout.introWidth, height: StaminaLayout.introHeight)
+        for (time, name) in [(0.10, "intro-010"), (0.36, "intro-036"), (0.60, "intro-060"), (0.96, "intro-096"), (1.30, "intro-130")] {
+            render(LaunchIntroView(fixedTime: time, onFinish: {}), size: introSize, name: "\(name).png", directory: outputDirectory)
+        }
     }
 
     static func renderAppIcon(to url: URL) {

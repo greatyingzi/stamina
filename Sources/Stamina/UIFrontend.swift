@@ -48,6 +48,11 @@ final class UIFrontend: NSObject, NSApplicationDelegate, NSWindowDelegate {
         source.resume()
         self.parentExitSource = source
 
+        if mode == "intro" {
+            showIntroPanel()
+            return
+        }
+
         observers.append(DistributedNotificationCenter.default().addObserver(
             forName: UIBridge.stateNotification, object: nil, queue: .main
         ) { [weak self] _ in
@@ -96,12 +101,14 @@ final class UIFrontend: NSObject, NSApplicationDelegate, NSWindowDelegate {
         panel.animationBehavior = .none
         panel.isReleasedWhenClosed = false
 
-        let hosting = NSHostingView(rootView: PopoverRootView(
-            shell: shell,
-            onOpenSettings: { [weak self] in self?.openSettingsFromPopover() },
-            onInstallHelper: { UIBridge.send("helper.install") },
-            onQuit: { UIBridge.send("quit"); NSApp.terminate(nil) }
-        ))
+        let hosting = NSHostingView(rootView: StaminaEntrance(anchor: .topTrailing, drop: -6) {
+            PopoverRootView(
+                shell: shell,
+                onOpenSettings: { [weak self] in self?.openSettingsFromPopover() },
+                onInstallHelper: { UIBridge.send("helper.install") },
+                onQuit: { UIBridge.send("quit"); NSApp.terminate(nil) }
+            )
+        })
         hosting.frame = NSRect(origin: .zero, size: size)
         hosting.wantsLayer = true
         hosting.layer?.cornerRadius = StaminaLayout.popoverRadius
@@ -161,7 +168,9 @@ final class UIFrontend: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func showSettingsWindow() {
-        let hosting = NSHostingView(rootView: SettingsView(shell: shell))
+        let hosting = NSHostingView(rootView: StaminaEntrance(anchor: .top, drop: -4) {
+            SettingsView(shell: shell)
+        })
         let newWindow = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: StaminaLayout.settingsWidth, height: StaminaLayout.settingsHeight),
             styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false
@@ -175,6 +184,51 @@ final class UIFrontend: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window = newWindow
         NSApp.activate(ignoringOtherApps: true)
         newWindow.makeKeyAndOrderFront(nil)
+    }
+
+    private func showIntroPanel() {
+        let size = NSSize(width: StaminaLayout.introWidth, height: StaminaLayout.introHeight)
+        let panel = NSPanel(
+            contentRect: introFrame(size: size),
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        panel.title = ""
+        panel.isFloatingPanel = true
+        panel.becomesKeyOnlyIfNeeded = true
+        panel.hidesOnDeactivate = false
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.level = .statusBar
+        panel.collectionBehavior = [.canJoinAllSpaces, .ignoresCycle]
+        panel.animationBehavior = .none
+        panel.isReleasedWhenClosed = false
+        panel.ignoresMouseEvents = true
+
+        let hosting = NSHostingView(rootView: LaunchIntroView(onFinish: { NSApp.terminate(nil) }))
+        hosting.frame = NSRect(origin: .zero, size: size)
+        hosting.wantsLayer = true
+        hosting.layer?.cornerRadius = StaminaLayout.popoverRadius
+        hosting.layer?.masksToBounds = true
+        hosting.layer?.backgroundColor = NSColor.clear.cgColor
+        panel.contentView = hosting
+        self.panel = panel
+        panel.orderFrontRegardless()
+    }
+
+    private func introFrame(size: NSSize) -> NSRect {
+        guard let screen = NSScreen.main ?? NSScreen.screens.first else {
+            return NSRect(origin: .zero, size: size)
+        }
+        let visible = screen.visibleFrame
+        return NSRect(
+            x: visible.maxX - size.width - 12,
+            y: visible.maxY - size.height - 12,
+            width: size.width,
+            height: size.height
+        )
     }
 
     func windowWillClose(_ notification: Notification) {

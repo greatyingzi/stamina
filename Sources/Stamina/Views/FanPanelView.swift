@@ -22,10 +22,14 @@ struct FanPanelView: View {
                         actionTitle: "Install helper…",
                         action: onInstallHelper
                     )
+                    .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
                 }
             } else if let error = model.errorMessage, !error.isEmpty {
                 StaminaNotice(text: error, tint: .staminaError)
+                    .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
             }
         }
+        .staminaAnimation(StaminaMotion.state, value: model.helperReady)
+        .staminaAnimation(StaminaMotion.state, value: model.errorMessage ?? "")
     }
 }

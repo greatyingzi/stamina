@@ -10,6 +10,7 @@ final class UILauncher {
     private let shell: AppShell
     private var popoverProcess: Process?
     private var settingsProcess: Process?
+    private var introProcess: Process?
     private var snapshotScheduled = false
     private var observers: [NSObjectProtocol] = []
     private var cancellables = Set<AnyCancellable>()
@@ -35,7 +36,7 @@ final class UILauncher {
         })
     }
 
-    private var hasUI: Bool { popoverProcess != nil || settingsProcess != nil }
+    private var hasUI: Bool { popoverProcess != nil || settingsProcess != nil || introProcess != nil }
 
     // MARK: - Snapshot fan-out
 
@@ -58,6 +59,7 @@ final class UILauncher {
     // MARK: - Popover process
 
     func togglePopover(anchor: CGRect) {
+        closeIntro()
         if let process = popoverProcess, process.isRunning {
             process.terminate()
             popoverProcess = nil
@@ -93,9 +95,38 @@ final class UILauncher {
         shell.fans.setUIActive("popover", false)
     }
 
+    // MARK: - Launch intro process
+
+    /// Brief launch animation shown in its own tiny borderless panel. It does not read
+    /// any business state and terminates itself; closing it is always safe.
+    func showLaunchIntro() {
+        closePopover()
+        closeSettings()
+        if let process = introProcess, process.isRunning { process.terminate() }
+        introProcess = nil
+        writeSnapshotNow()
+        if let process = launch(mode: "intro", value: "") {
+            introProcess = process
+            process.terminationHandler = { [weak self] proc in
+                Task { @MainActor in self?.introEnded(proc) }
+            }
+        }
+    }
+
+    private func introEnded(_ proc: Process) {
+        guard introProcess === proc else { return }
+        introProcess = nil
+    }
+
+    func closeIntro() {
+        if let process = introProcess, process.isRunning { process.terminate() }
+        introProcess = nil
+    }
+
     // MARK: - Settings process
 
     func showSettings(_ section: SettingsSection) {
+        closeIntro()
         closePopover()
         if let process = settingsProcess, process.isRunning { process.terminate() }
         settingsProcess = nil
@@ -144,6 +175,7 @@ final class UILauncher {
     }
 
     func shutdown() {
+        closeIntro()
         closePopover()
         closeSettings()
         for observer in observers { DistributedNotificationCenter.default().removeObserver(observer) }
