@@ -14,11 +14,10 @@ if let index = arguments.firstIndex(of: "--external-guardian"), index + 2 < argu
 if let index = arguments.firstIndex(of: "--ui-helper"), index + 1 < arguments.count {
     let mode = arguments[index + 1]
     let value = index + 2 < arguments.count ? arguments[index + 2] : ""
-    Task { @MainActor in
+    MainActor.assumeIsolated {
         UIFrontend.run(mode: mode, value: value)
-        exit(0)
     }
-    RunLoop.main.run()
+    exit(0)
 }
 
 if arguments.contains("--version") {

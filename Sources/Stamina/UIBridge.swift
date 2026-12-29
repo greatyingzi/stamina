@@ -38,8 +38,12 @@ enum UIBridge {
         )
     }
 
+    static func readSnapshotData() -> Data? {
+        try? Data(contentsOf: snapshotURL)
+    }
+
     static func readSnapshot() -> UISnapshot? {
-        guard let data = try? Data(contentsOf: snapshotURL) else { return nil }
+        guard let data = readSnapshotData() else { return nil }
         return try? JSONDecoder().decode(UISnapshot.self, from: data)
     }
 

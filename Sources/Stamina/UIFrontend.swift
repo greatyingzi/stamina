@@ -14,6 +14,8 @@ final class UIFrontend: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var panel: NSPanel?
     private var observers: [NSObjectProtocol] = []
     private var parentExitSource: DispatchSourceProcess?
+    private var refreshTimer: Timer?
+    private var lastSnapshotData: Data?
 
     static func run(mode: String, value: String) {
         let delegate = UIFrontend(mode: mode, value: value)
@@ -30,7 +32,10 @@ final class UIFrontend: NSObject, NSApplicationDelegate, NSWindowDelegate {
         UIBridge.isMirror = true
         self.shell = AppShell(mirror: true)
         super.init()
-        if let snapshot = UIBridge.readSnapshot() { shell.applyMirror(snapshot) }
+        if let data = UIBridge.readSnapshotData() {
+            lastSnapshotData = data
+            if let snapshot = try? JSONDecoder().decode(UISnapshot.self, from: data) { shell.applyMirror(snapshot) }
+        }
         if mode == "settings", let section = SettingsSection(rawValue: value) {
             shell.selectedSettingsSection = section
         }
@@ -46,13 +51,33 @@ final class UIFrontend: NSObject, NSApplicationDelegate, NSWindowDelegate {
         observers.append(DistributedNotificationCenter.default().addObserver(
             forName: UIBridge.stateNotification, object: nil, queue: .main
         ) { [weak self] _ in
+            ExternalDisplayLog.write("UI state notification received (mode=\(self?.mode ?? "?"))")
             Task { @MainActor in self?.reloadSnapshot() }
         })
+
+        // Distributed notifications are not reliable enough for state sync across the
+        // transient UI process boundary (observed: snapshot changed, helper received
+        // nothing). Poll the small snapshot file instead so the mirror always catches up.
+        let timer = Timer(timeInterval: 0.2, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.reloadSnapshot() }
+        }
+        timer.tolerance = 0.05
+        RunLoop.main.add(timer, forMode: .common)
+        refreshTimer = timer
+        ExternalDisplayLog.write("UI helper ready mode=\(mode); snapshot poll started")
+
         if mode == "popover" { showPopoverPanel() } else { showSettingsWindow() }
     }
 
     private func reloadSnapshot() {
-        if let snapshot = UIBridge.readSnapshot() { shell.applyMirror(snapshot) }
+        guard let data = UIBridge.readSnapshotData(), data != lastSnapshotData else { return }
+        if let snapshot = try? JSONDecoder().decode(UISnapshot.self, from: data) {
+            lastSnapshotData = data
+            shell.applyMirror(snapshot)
+            ExternalDisplayLog.write("UI mirror applied modeManual=\(snapshot.fans.modeManual) target=\(snapshot.fans.targetRPM)")
+        } else {
+            ExternalDisplayLog.write("UI mirror snapshot decode failed")
+        }
     }
 
     private func showPopoverPanel() {
@@ -78,6 +103,10 @@ final class UIFrontend: NSObject, NSApplicationDelegate, NSWindowDelegate {
             onQuit: { UIBridge.send("quit"); NSApp.terminate(nil) }
         ))
         hosting.frame = NSRect(origin: .zero, size: size)
+        hosting.wantsLayer = true
+        hosting.layer?.cornerRadius = StaminaLayout.popoverRadius
+        hosting.layer?.masksToBounds = true
+        hosting.layer?.backgroundColor = NSColor.clear.cgColor
         panel.contentView = hosting
         self.panel = panel
 
@@ -150,6 +179,8 @@ final class UIFrontend: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         guard mode == "settings" else { return }
+        refreshTimer?.invalidate()
+        refreshTimer = nil
         window = nil
         NSApp.terminate(nil)
     }

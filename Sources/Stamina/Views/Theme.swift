@@ -65,6 +65,7 @@ enum StaminaLayout {
     static let cardRadius: CGFloat = 16
     static let rowRadius: CGFloat = 13
     static let chipRadius: CGFloat = 9
+    static let popoverRadius: CGFloat = 16
 }
 
 // MARK: - Brand mark

@@ -22,6 +22,7 @@ struct PopoverRootView: View {
         .padding(16)
         .frame(width: StaminaLayout.popoverWidth, height: StaminaLayout.popoverHeight)
         .background(StaminaBackground())
+        .clipShape(RoundedRectangle(cornerRadius: StaminaLayout.popoverRadius, style: .continuous))
     }
 
     private var header: some View {
