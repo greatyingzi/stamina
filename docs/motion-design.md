@@ -47,10 +47,12 @@ All are applied through `View.staminaAnimation(_:value:)`, which checks `accessi
 | Popover module tab (Awake/Charging/Fans) | Shared pill via `matchedGeometryEffect`; content `.id(module)` + opacity/offset 8pt transition, `page` spring |
 | Settings sidebar page | Shared pill morph; page content same 8pt rise/fade transition |
 | Popover / settings opens | `StaminaEntrance`: opacity 0→1, scale 0.97→1 from anchor edge, drop 6/4pt, `enter` spring |
-| Duration chips, Fan Auto/Manual, fan target Set RPM | Selected style animates colour/fill (`tab`); press scale 0.96–0.97 (`press`) |
+| Duration chips, Fan Auto/Manual | Selected pill is one shared object via `matchedGeometryEffect` (FanModeRow, DurationChipRow); label colour crosses over via `tab`; press scale 0.96–0.97 (`press`) |
+| Fan slider seek | Thumb follows the drag locally; main coalesces helper writes to at most one per 0.12 s and always applies the newest target; moving the slider in Auto enters Manual; no Set RPM button |
 | Limit charging, display sleep, lid awake, launch at login | `StaminaSwitch` track colour + knob offset on `toggle` spring |
 | Awake active / Charge holding | Hero gradient/shadow via `state` animation; dial trim animates via `dial` |
-| Dial progress, fan RPM, battery ∘ markers | Trim/rotation `dial`; markers animate with thresholds |
+| Dial progress, battery ∘ markers | Trim/rotation `dial`; markers animate with thresholds |
+| Fan dial glyph | `StaminaFanBlades` rotates from live RPM: ~0.5 rev/s at 1,200 rpm → 3 rev/s at 7,200 rpm; stands still at 0; Reduce Motion static |
 | Charge band bar (battery marker / band) | Width/offset `dial` |
 | Helper / AlDente / error notices | Insert/remove `.transition(.opacity + scale 0.96 anchor .top)`, `state` |
 | Fan Auto/Manual data refresh | Snapshot poll still drives values; animations only interpolate display, never the business state |

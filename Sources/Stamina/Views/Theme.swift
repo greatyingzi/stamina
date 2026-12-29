@@ -423,18 +423,10 @@ struct StaminaChipButtonStyle: ButtonStyle {
             .foregroundStyle(selected ? Color.staminaInk : Color.staminaTextPrimary)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 7)
-            .background(
-                RoundedRectangle(cornerRadius: StaminaLayout.chipRadius, style: .continuous)
-                    .fill(selected ? Color.staminaAccent : Color.staminaSurface)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: StaminaLayout.chipRadius, style: .continuous)
-                    .strokeBorder(selected ? Color.clear : Color.staminaBorder, lineWidth: 1)
-            )
+            .contentShape(Rectangle())
             .opacity((configuration.isPressed ? 0.8 : 1) * (isEnabled ? 1 : 0.45))
             .scaleEffect(configuration.isPressed ? (reduceMotion ? 1 : 0.97) : 1)
             .staminaAnimation(StaminaMotion.press, value: configuration.isPressed)
-            .staminaAnimation(StaminaMotion.tab, value: selected)
     }
 }
 
@@ -530,18 +522,10 @@ struct StaminaModeButtonStyle: ButtonStyle {
             .foregroundStyle(selected ? Color.white : Color.staminaTextSecondary)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 7)
-            .background(
-                RoundedRectangle(cornerRadius: StaminaLayout.chipRadius, style: .continuous)
-                    .fill(selected ? Color.staminaInk : Color.staminaSurface)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: StaminaLayout.chipRadius, style: .continuous)
-                    .strokeBorder(selected ? Color.clear : Color.staminaBorder, lineWidth: 1)
-            )
+            .contentShape(Rectangle())
             .opacity((configuration.isPressed ? 0.82 : 1) * (isEnabled ? 1 : 0.45))
             .scaleEffect(configuration.isPressed ? (reduceMotion ? 1 : 0.97) : 1)
             .staminaAnimation(StaminaMotion.press, value: configuration.isPressed)
-            .staminaAnimation(StaminaMotion.tab, value: selected)
     }
 }
 

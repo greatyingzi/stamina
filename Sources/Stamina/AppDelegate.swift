@@ -82,7 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "fan":
             if let raw = value("value") {
                 if raw.lowercased() == "auto" { shell.fans.applyAuto() }
-                else if let rpm = Int(raw) { shell.fans.setTargetRPM(rpm); shell.fans.applyManualTarget() }
+                else if let rpm = Int(raw) { shell.fans.setTargetRPM(rpm) }
             }
         case "module":
             if let raw = value("value"), let module = ModuleID(rawValue: raw) { shell.selectedModule = module }
@@ -116,7 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "fan":
             if let argument = argument {
                 if argument.lowercased() == "auto" { shell.fans.applyAuto() }
-                else if let rpm = Int(argument) { shell.fans.setTargetRPM(rpm); shell.fans.applyManualTarget() }
+                else if let rpm = Int(argument) { shell.fans.setTargetRPM(rpm) }
             }
         case "module":
             if let argument = argument, let module = ModuleID(rawValue: argument) { shell.selectedModule = module }

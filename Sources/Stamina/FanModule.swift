@@ -32,8 +32,15 @@ final class FanModule: ObservableObject {
     private var activeUISources: Set<String> = []
     private var checkInFlight = false
     private var refreshInFlight = false
+    private var refreshQueued = false
     private var setInFlight = false
     private var helperVersion: Int?
+    private var pendingManualApply = false
+    private var pendingAutoApply = false
+    private var manualApplyWorkItem: DispatchWorkItem?
+    private var lastManualApplyAt: Date = .distantPast
+    private var lastLocalTargetEditAt: Date = .distantPast
+    private static let manualApplyInterval: TimeInterval = 0.12
 
     @Published private(set) var fans: [FanInfo] = []
     @Published private(set) var mode: Mode = .auto
@@ -107,37 +114,128 @@ final class FanModule: ObservableObject {
     }
 
     private func refreshFans() {
-        guard helperReady, !refreshInFlight, !setInFlight else { return }
+        guard helperReady else { return }
+        if refreshInFlight { refreshQueued = true; return }
+        guard !setInFlight else { return }
         refreshInFlight = true
         helper.readFans { [weak self] json in
             guard let self = self else { return }
             self.refreshInFlight = false
-            guard let json = json, let data = json.data(using: .utf8),
-                  let decoded = try? JSONDecoder().decode([FanInfo].self, from: data) else {
-                return
+            if let json = json, let data = json.data(using: .utf8),
+               let decoded = try? JSONDecoder().decode([FanInfo].self, from: data) {
+                self.fans = decoded
+                self.lastUpdated = Date()
+                // FnMd readback can stay 0 on some Apple Silicon firmware even after a
+                // successful manual target write; keep our last verified command state.
+                if !self.busy && self.mode == .manual && !decoded.isEmpty && !decoded.contains(where: { $0.forced || $0.target > 1 }) {
+                    self.mode = .auto
+                }
+                if Double(self.targetRPM) < self.minAllRPM { self.targetRPM = Int(self.minAllRPM) }
+                if Double(self.targetRPM) > self.maxAllRPM { self.targetRPM = Int(self.maxAllRPM) }
             }
-            self.fans = decoded
-            self.lastUpdated = Date()
-            // FnMd readback can stay 0 on some Apple Silicon firmware even after a
-            // successful manual target write; keep our last verified command state.
-            if !self.busy && self.mode == .manual && !decoded.isEmpty && !decoded.contains(where: { $0.forced || $0.target > 1 }) {
-                self.mode = .auto
+            if self.refreshQueued {
+                self.refreshQueued = false
+                self.refreshFans()
             }
-            if Double(self.targetRPM) < self.minAllRPM { self.targetRPM = Int(self.minAllRPM) }
-            if Double(self.targetRPM) > self.maxAllRPM { self.targetRPM = Int(self.maxAllRPM) }
         }
     }
 
+    /// Slider seek is direct: update the target immediately and apply it (throttled) to the
+    /// fan helper. In Auto this enters Manual at the chosen target; no Set RPM button.
     func setTargetRPM(_ value: Int) {
-        if UIBridge.isMirror { UIBridge.send("fans.setTargetRPM", ["value": value]); return }
-        let clamped = Int(min(max(Double(value), minAllRPM), maxAllRPM))
-        targetRPM = clamped
-        defaults.set(clamped, forKey: Keys.targetRPM)
+        if UIBridge.isMirror {
+            let clamped = clampedTarget(value)
+            targetRPM = clamped
+            lastLocalTargetEditAt = Date()
+            UIBridge.send("fans.setTargetRPM", ["value": clamped])
+            return
+        }
+        targetRPM = clampedTarget(value)
+        defaults.set(targetRPM, forKey: Keys.targetRPM)
+        queueManualApply()
+    }
+
+    private func clampedTarget(_ value: Int) -> Int {
+        guard !fans.isEmpty else { return max(1, value) }
+        return min(max(value, Int(minAllRPM)), Int(maxAllRPM))
+    }
+
+    /// Coalesce fast slider events: at most one helper write per 0.12 s, always the latest
+    /// target; one in-flight write may be followed by another with the newest target.
+    private func queueManualApply(immediate: Bool = false) {
+        guard helperReady, !fans.isEmpty else { return }
+        pendingManualApply = true
+        pendingAutoApply = false
+        guard !setInFlight else { return }
+        if immediate {
+            manualApplyWorkItem?.cancel()
+            manualApplyWorkItem = nil
+            performManualApply()
+            return
+        }
+        if manualApplyWorkItem != nil { return }
+        let wait = max(0, FanModule.manualApplyInterval - Date().timeIntervalSince(lastManualApplyAt))
+        if wait <= 0 { performManualApply(); return }
+        let item = DispatchWorkItem { [weak self] in
+            Task { @MainActor in self?.runScheduledManualApply() }
+        }
+        manualApplyWorkItem = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait, execute: item)
+    }
+
+    private func runScheduledManualApply() {
+        manualApplyWorkItem = nil
+        guard !setInFlight else { return }
+        if pendingManualApply { performManualApply() }
+    }
+
+    private func performManualApply() {
+        guard !setInFlight, helperReady, !fans.isEmpty, pendingManualApply else { return }
+        pendingManualApply = false
+        manualApplyWorkItem?.cancel()
+        manualApplyWorkItem = nil
+        let target = clampedTarget(targetRPM)
+        setInFlight = true
+        busy = true
+        lastManualApplyAt = Date()
+        helper.setFanMode(manual: true, targetRPM: target) { [weak self] ok, message in
+            guard let self = self else { return }
+            self.setInFlight = false
+            self.busy = false
+            if ok {
+                self.mode = .manual
+                self.errorMessage = nil
+            } else {
+                self.errorMessage = message.isEmpty ? "Fan target write failed." : message
+            }
+            self.refreshFans()
+            self.continueAfterApply()
+        }
+    }
+
+    private func continueAfterApply() {
+        if pendingAutoApply {
+            pendingAutoApply = false
+            performAutoApply()
+        } else if pendingManualApply {
+            queueManualApply()
+        }
     }
 
     func applyAuto() {
         if UIBridge.isMirror { UIBridge.send("fans.applyAuto"); return }
-        guard helperReady, !setInFlight else { return }
+        guard helperReady else { return }
+        pendingManualApply = false
+        pendingAutoApply = true
+        manualApplyWorkItem?.cancel()
+        manualApplyWorkItem = nil
+        guard !setInFlight else { return }
+        performAutoApply()
+    }
+
+    private func performAutoApply() {
+        guard !setInFlight else { return }
+        pendingAutoApply = false
         setInFlight = true
         busy = true
         helper.setFanMode(manual: false, targetRPM: 0) { [weak self] ok, message in
@@ -151,36 +249,32 @@ final class FanModule: ObservableObject {
                 self.errorMessage = message.isEmpty ? "Fan auto write failed." : message
             }
             self.refreshFans()
+            self.continueAfterApply()
         }
     }
 
     func applyManualTarget() {
         if UIBridge.isMirror { UIBridge.send("fans.applyManualTarget"); return }
-        guard helperReady, !setInFlight else { return }
-        let target = Int(min(max(Double(targetRPM), minAllRPM), maxAllRPM))
-        setInFlight = true
-        busy = true
-        helper.setFanMode(manual: true, targetRPM: target) { [weak self] ok, message in
-            guard let self = self else { return }
-            self.setInFlight = false
-            self.busy = false
-            if ok {
-                self.mode = .manual
-                self.targetRPM = target
-                self.errorMessage = nil
-            } else {
-                self.errorMessage = message.isEmpty ? "Fan target write failed." : message
-            }
-            self.refreshFans()
-        }
+        guard helperReady, !fans.isEmpty else { return }
+        pendingManualApply = true
+        pendingAutoApply = false
+        guard !setInFlight else { return }
+        manualApplyWorkItem?.cancel()
+        manualApplyWorkItem = nil
+        performManualApply()
     }
 
     private func handleInvalidated() {
         helperReady = false
         checkInFlight = false
         refreshInFlight = false
+        refreshQueued = false
         setInFlight = false
         busy = false
+        pendingManualApply = false
+        pendingAutoApply = false
+        manualApplyWorkItem?.cancel()
+        manualApplyWorkItem = nil
         helperMessage = "Helper connection lost — retrying."
         fans = []
         mode = .auto
@@ -213,7 +307,11 @@ final class FanModule: ObservableObject {
     func applyMirror(_ s: UIFanSnapshot) {
         fans = s.fans
         mode = s.modeManual ? .manual : .auto
-        targetRPM = s.targetRPM
+        // Keep the slider local while the user is actively seeking; snapshots arrive
+        // a beat later and would otherwise pull the thumb backwards mid-drag.
+        if !UIBridge.isMirror || Date().timeIntervalSince(lastLocalTargetEditAt) > 0.4 {
+            targetRPM = s.targetRPM
+        }
         helperReady = s.helperReady
         helperMessage = s.helperMessage
         errorMessage = s.errorMessage

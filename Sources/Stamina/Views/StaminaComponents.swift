@@ -147,14 +147,24 @@ struct StaminaNotice: View {
 struct DurationChipRow: View {
     var selectedID: String?
     var onSelect: (String) -> Void
+    @Namespace private var chipNamespace
 
     var body: some View {
         HStack(spacing: 6) {
             ForEach(DurationOption.presets) { option in
+                let selected = selectedID == option.id
                 Button(option.title) { onSelect(option.id) }
-                    .buttonStyle(StaminaChipButtonStyle(selected: selectedID == option.id))
+                    .buttonStyle(StaminaChipButtonStyle(selected: selected))
+                    .background {
+                        if selected {
+                            RoundedRectangle(cornerRadius: StaminaLayout.chipRadius, style: .continuous)
+                                .fill(Color.staminaAccent)
+                                .matchedGeometryEffect(id: "awake.duration.pill", in: chipNamespace)
+                        }
+                    }
             }
         }
+        .staminaAnimation(StaminaMotion.tab, value: selectedID)
     }
 }
 
@@ -351,9 +361,7 @@ struct FanTileView: View {
     var body: some View {
         VStack(spacing: 4) {
             StaminaDial(progress: fraction, size: 44) {
-                Image(systemName: "fan")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Color.staminaTextPrimary)
+                StaminaFanBlades(rpm: fan.current, size: 16)
             }
             Text("\(Int(fan.current)) rpm")
                 .font(StaminaFonts.number)
@@ -377,6 +385,35 @@ struct FanTileView: View {
         }
         .frame(maxWidth: .infinity)
         .staminaCard(padding: 9, radius: 14)
+    }
+}
+
+/// A fan glyph whose rotation tracks the live RPM, mapped to a watchable speed
+/// (1,200 rpm → 0.5 rev/s, 7,200 rpm → 3 rev/s; 0 rpm stops). Reduce Motion keeps it still.
+struct StaminaFanBlades: View {
+    let rpm: Double
+    var size: CGFloat = 16
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var angle: Double = 0
+
+    var body: some View {
+        Image(systemName: "fan")
+            .font(.system(size: size, weight: .semibold))
+            .foregroundStyle(Color.staminaTextPrimary)
+            .rotationEffect(.degrees(angle))
+            .task(id: rpm) {
+                guard !reduceMotion else { return }
+                if rpm <= 20 {
+                    angle = 0
+                    return
+                }
+                let revsPerSecond = min(3.2, max(0.15, rpm / 2400.0))
+                let step = 360.0 * revsPerSecond / 60.0
+                while !Task.isCancelled {
+                    angle += step
+                    try? await Task.sleep(nanoseconds: 16_666_666)
+                }
+            }
     }
 }
 
@@ -407,32 +444,54 @@ struct FanTelemetryTiles: View {
 
 struct FanModeRow: View {
     @ObservedObject var model: FanModule
+    @Namespace private var modeNamespace
 
     var body: some View {
         HStack(spacing: 8) {
-            Button {
-                model.applyAuto()
-            } label: {
-                HStack(spacing: 5) {
-                    Image(systemName: "arrow.uturn.backward.circle")
-                        .foregroundStyle(model.mode == .auto ? Color.staminaAccent : Color.staminaTextSecondary)
-                    Text("Auto")
-                }
-            }
-            .buttonStyle(StaminaModeButtonStyle(selected: model.mode == .auto))
-            .disabled(!model.helperReady || model.busy)
+            modeButton(
+                icon: "arrow.uturn.backward.circle",
+                title: "Auto",
+                selected: model.mode == .auto,
+                enabled: model.helperReady,
+                action: { model.applyAuto() }
+            )
+            modeButton(
+                icon: "slider.horizontal.3",
+                title: "Manual",
+                selected: model.mode == .manual,
+                enabled: model.helperReady && !model.fans.isEmpty,
+                action: { model.applyManualTarget() }
+            )
+        }
+        .staminaAnimation(StaminaMotion.tab, value: model.mode)
+    }
 
-            Button {
-                model.applyManualTarget()
-            } label: {
-                HStack(spacing: 5) {
-                    Image(systemName: "slider.horizontal.3")
-                        .foregroundStyle(model.mode == .manual ? Color.staminaAccent : Color.staminaTextSecondary)
-                    Text("Manual")
-                }
+    private func modeButton(
+        icon: String,
+        title: String,
+        selected: Bool,
+        enabled: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                Image(systemName: icon)
+                    .foregroundStyle(selected ? Color.staminaAccent : Color.staminaTextSecondary)
+                Text(title)
             }
-            .buttonStyle(StaminaModeButtonStyle(selected: model.mode == .manual))
-            .disabled(!model.helperReady || model.fans.isEmpty || model.busy)
+        }
+        .buttonStyle(StaminaModeButtonStyle(selected: selected))
+        .disabled(!enabled)
+        .background {
+            if selected {
+                RoundedRectangle(cornerRadius: StaminaLayout.chipRadius, style: .continuous)
+                    .fill(Color.staminaInk)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: StaminaLayout.chipRadius, style: .continuous)
+                            .strokeBorder(Color.staminaAccent.opacity(0.22), lineWidth: 1)
+                    )
+                    .matchedGeometryEffect(id: "fan.mode.pill", in: modeNamespace)
+            }
         }
     }
 }
@@ -467,7 +526,7 @@ struct FanTargetCard: View {
                 range: range,
                 step: 50
             )
-            .disabled(!model.helperReady || model.fans.isEmpty || model.busy)
+            .disabled(!model.helperReady || model.fans.isEmpty)
             HStack(spacing: 8) {
                 Text(model.rangeText)
                     .font(StaminaFonts.caption)
@@ -475,9 +534,9 @@ struct FanTargetCard: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                 Spacer(minLength: 6)
-                Button(model.busy ? "Setting…" : "Set RPM") { model.applyManualTarget() }
-                    .buttonStyle(StaminaPrimaryButtonStyle())
-                    .disabled(!model.helperReady || model.fans.isEmpty || model.busy)
+                Text("applies live")
+                    .font(StaminaFonts.caption)
+                    .foregroundStyle(Color.staminaTextMuted)
             }
         }
         .staminaCard(padding: 11, radius: 14)
