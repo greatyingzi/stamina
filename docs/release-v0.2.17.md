@@ -15,6 +15,10 @@ Patch after v0.2.16. Helper wire v4 unchanged; no helper reinstall needed.
 - Local Mac (firmware-managed bfF0/bfD0/bfE0 path, CH0I key absent) on 0.2.17: charging panel status is holding, `helperMessage` cleared, and the 90% battery detail reads *"Charging paused at 90%. This Mac can't discharge above 85% — resumes below 80%."* — no CH0I wording in the UI; the helper logs the unsupported reply once per session.
 - Company Mac updated to 0.2.17 (CH0I-capable path unchanged; discharge still works).
 
+## Docs refresh
+
+- Public README screenshots, `docs/app-preview-v3/*`, promo stills, `poster.png`, contact sheet and the 16 s promo were regenerated from the 0.2.17 UI (Version 0.2.17 / Helper v4).
+
 ## Zip
 
 - `Stamina-0.2.17.zip` (676,564 bytes)

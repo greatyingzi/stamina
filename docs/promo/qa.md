@@ -28,7 +28,7 @@
 - Audio: measured **−14.67 LUFS**, true peak **−1.52 dBTP**, LRA 1.2 LU; no clipping; clean fade-in/out.
 - blackdetect: no hits > 0.1 s; first frame is the poster; last frame is a complete end card.
 - 90px poster: S mark + “Stamina” readable; tagline/eyebrow are secondary at that size.
-- All screenshots are our own v0.2.16 SwiftUI renders (docs/app-preview-v3); icon is assets/AppIcon-1024.png; no third-party images in the cut. Reference board uses external links.
+- All screenshots are our own v0.2.17 SwiftUI renders (docs/app-preview-v3); icon is assets/AppIcon-1024.png; no third-party images in the cut. Reference board uses external links.
 
 ## 10-item gate (video + general)
 
@@ -45,7 +45,7 @@
 | 9 | Accessibility / performance | 4 | 1080p30 H.264/AAC web-safe, 6.9 MB, captions SRT, readable silent; no 9:16 or 60 fps master |
 | 10 | Narrative / landing | 4 | hook → Awake → Charging → Fans → one window → Awake. Charged. Cool.; clear MIT/no telemetry footer |
 
-**Average 4.0 / 5.0; no item ≤2.** Verdict: publishable v2 for v0.2.16. Not 5/5: gaps below.
+**Average 4.0 / 5.0; no item ≤2.** Verdict: publishable v2 for v0.2.17. Not 5/5: gaps below.
 
 ## 50:50 / critique rounds
 

@@ -48,4 +48,4 @@ Requires macOS Chrome at /Applications/Google Chrome.app, Node with global WebSo
 | 11.4–14.15 | Settings window — Awake → Charging → Fans tab pages flip inside |
 | 14.15–16.0 | Landing — Stamina + three module cards |
 
-All screens are our own v0.2.16 renders in ../app-preview-v3; icon is ../../assets/AppIcon-1024.png. Reference board uses external links.
+All screens are our own v0.2.17 renders in ../app-preview-v3; icon is ../../assets/AppIcon-1024.png. Reference board uses external links.
