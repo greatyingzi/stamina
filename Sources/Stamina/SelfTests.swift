@@ -47,6 +47,21 @@ enum SelfTests {
         check(DurationOption.formatCountdown(86400) == "1d", "countdown 1d")
         check(DurationOption.option(for: "not-a-preset").id == "indefinite", "unknown duration falls back to indefinite")
 
+        if let payload = UIBridge.commandPayload("fans.applyManualTarget", ["value": 3000]),
+           let command = UIBridge.command(from: ["payload": payload]) {
+            check(command.name == "fans.applyManualTarget" && (command.args["value"] as? Int) == 3000,
+                  "UI bridge command payload round-trip")
+        } else {
+            check(false, "UI bridge command payload round-trip")
+        }
+        if let payload = UIBridge.commandPayload("ui.open-settings", ["module": "fans"]),
+           let command = UIBridge.command(from: ["payload": payload]) {
+            check(command.name == "ui.open-settings" && (command.args["module"] as? String) == "fans",
+                  "UI bridge open-settings payload round-trip")
+        } else {
+            check(false, "UI bridge open-settings payload round-trip")
+        }
+
         let suiteName = "com.greatyingzi.stamina.selftest.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
         defaults.removePersistentDomain(forName: suiteName)

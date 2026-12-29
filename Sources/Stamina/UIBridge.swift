@@ -15,9 +15,13 @@ enum UIBridge {
         return dir.appendingPathComponent("ui-state.json")
     }()
 
+    static func commandPayload(_ name: String, _ args: [String: Any] = [:]) -> Data? {
+        try? JSONSerialization.data(withJSONObject: ["name": name, "args": args])
+    }
+
     static func send(_ name: String, _ args: [String: Any] = [:]) {
         guard isMirror else { return }
-        guard let data = try? JSONSerialization.data(withJSONObject: args) else { return }
+        guard let data = commandPayload(name, args) else { return }
         ExternalDisplayLog.write("UI command \(name) args=\(String(describing: args))")
         DistributedNotificationCenter.default().postNotificationName(
             commandNotification, object: nil, userInfo: ["payload": data], deliverImmediately: true

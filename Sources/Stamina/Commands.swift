@@ -6,7 +6,7 @@ enum StaminaConstants {
 }
 
 enum StaminaVersion {
-    static let fallback = "0.2.12"
+    static let fallback = "0.2.13"
 
     static var current: String {
         (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? fallback
