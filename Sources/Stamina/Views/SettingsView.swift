@@ -584,7 +584,13 @@ struct AboutSettingsPage: View {
                     Text("154 KB helper").font(StaminaFonts.caption)
                 }
                 .foregroundStyle(Color.staminaTextSecondary)
-                Button("Quit Stamina") { NSApp.terminate(nil) }
+                Button("Quit Stamina") {
+                    // Settings runs in the mirror UI process: NSApp.terminate here only
+                    // closes the window. Tell the main process to quit so the charge
+                    // lease is released.
+                    UIBridge.send("quit")
+                    NSApp.terminate(nil)
+                }
                     .buttonStyle(StaminaSecondaryButtonStyle())
                     .padding(.top, 2)
             }
